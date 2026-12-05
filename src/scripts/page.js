@@ -102,3 +102,12 @@ if (!reduced && 'IntersectionObserver' in window) {
 } else {
   for (const l of labels) l.classList.add('seen');
 }
+
+// 6. Tell the layout how tall the menu bar really is, so the opening screen
+//    fills exactly the space below it.
+const bar = document.querySelector('header');
+if (bar) {
+  const setH = () => html.style.setProperty('--header-h', `${bar.offsetHeight}px`);
+  setH();
+  if ('ResizeObserver' in window) new ResizeObserver(setH).observe(bar);
+}

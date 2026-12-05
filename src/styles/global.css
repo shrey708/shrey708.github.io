@@ -66,7 +66,7 @@
   /* A soft pool of shade behind the headline keeps the text readable while the landscape runs underneath it. */
   .scrim { position: absolute; inset: 0; z-index: -1; pointer-events: none;
     background: radial-gradient(42rem 30rem at 18% 34%, color-mix(in oklab, var(--paper) 72%, transparent), transparent 72%); }
-  .hero-inner { position: relative; min-height: min(calc(100svh - 3.5rem), 58rem); display: grid; gap: 2rem; align-content: center; padding-top: 3rem; padding-bottom: 4rem; }
+  .hero-inner { position: relative; min-height: min(calc(100svh - var(--header-h, 3.5rem)), 58rem); display: grid; gap: 2rem; align-content: center; padding-top: 3rem; padding-bottom: 4rem; }
   @media (min-width: 60rem) {
     .hero-inner { padding-top: 4.5rem; }
   }
@@ -109,16 +109,18 @@
   .status { color: var(--ink-2); font-size: .9375rem; }
   .hero.live .status { min-height: 3.2em; }
 
-  /* The button that leads to the optimization page: solid, still, no pulsing. */
-  .explain-wrap { margin-top: 2rem; }
-  .pop { position: relative; display: inline-flex; align-items: center; gap: .6rem; padding: .75rem 1.2rem .75rem 1rem; border-radius: 999px;
-    color: var(--quantum); font-weight: 600;
+  /* The speech bubble in the corner of the opening screen that leads to the
+     optimization page. Its squared-off corner points at the landscape. */
+  .pop { position: absolute; right: 1.25rem; bottom: 1.25rem; z-index: 2; max-width: 15.5rem; padding: .75rem 1rem;
+    border-radius: 1rem 1rem .3rem 1rem; color: var(--ink); font-size: .9375rem; font-weight: 500; line-height: 1.4;
     background: color-mix(in oklab, color-mix(in oklab, var(--quantum) 16%, var(--paper)) 88%, transparent);
-    border: 1px solid color-mix(in oklab, var(--quantum) 40%, transparent);
+    border: 1px solid color-mix(in oklab, var(--quantum) 45%, transparent);
     backdrop-filter: blur(8px);
-    transition: transform .2s var(--ease), background-color .2s ease-out, border-color .2s ease-out; }
-  .pop .ket { font: 600 1.05rem var(--font-mono); }
-  .pop:hover { transform: translateY(-1px); border-color: var(--quantum); background: color-mix(in oklab, color-mix(in oklab, var(--quantum) 24%, var(--paper)) 85%, transparent); }
+    transition: transform .2s var(--ease), border-color .2s ease-out, background-color .2s ease-out; }
+  .pop .ket { font: 600 1rem var(--font-mono); color: var(--quantum); margin-right: .25rem; }
+  .pop:hover { transform: translateY(-2px); border-color: var(--quantum); background: color-mix(in oklab, color-mix(in oklab, var(--quantum) 24%, var(--paper)) 90%, transparent); }
+  .enter .hero .pop { animation: rise .7s var(--ease) .6s both; }
+  @media (min-width: 60rem) { .pop { right: 2rem; bottom: 2rem; } }
 
   .coursework { margin-top: .8rem; color: var(--ink-2); font-size: .9375rem; }
   .coursework span { font: 500 .8125rem var(--font-mono); color: var(--ink); margin-right: .4rem; }
@@ -193,7 +195,7 @@
   }
 
   /* Small pause control for the background animation. */
-  .bg-pause { position: absolute; right: 1.25rem; bottom: 1.25rem; width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  .bg-pause { position: absolute; left: 1.25rem; bottom: 1.25rem; width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 50%; display: grid; place-items: center;
     background: color-mix(in oklab, var(--paper-2) 80%, transparent); backdrop-filter: blur(6px); }
   .bg-pause span { width: .7rem; height: .8rem; border-left: 3px solid var(--ink); border-right: 3px solid var(--ink); }
   .bg-pause[aria-pressed="true"] span { width: 0; height: 0; border: 0; border-left: .7rem solid var(--ink); border-top: .45rem solid transparent; border-bottom: .45rem solid transparent; margin-left: .2rem; }
@@ -304,3 +306,13 @@
   .checks li::marker { content: "✓  "; color: var(--quant); }
   .back { margin-top: 3rem; }
   .opt footer { margin-top: 3rem; }
+
+  /* On phones the menu stays on one line and scrolls sideways, with a soft
+     fade at the right edge to show there is more. */
+  @media (max-width: 40rem) {
+    nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 1.1rem;
+      -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 2rem; }
+    nav::-webkit-scrollbar { display: none; }
+    nav a { flex: none; white-space: nowrap; }
+    nav .home { margin-right: .4rem; }
+  }
