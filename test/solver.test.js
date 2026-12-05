@@ -1,3 +1,4 @@
+import { N, EDGES, cut, quboMatrix, quboValue, eigh, spectrum } from '../src/lib/anneal.js';
 import assert from 'node:assert/strict';
 import { rng } from '../src/lib/rng.js';
 import { makeWells, height, slope, descend, basin, blend } from '../src/lib/landscape.js';
@@ -5,7 +6,7 @@ import { makeWells, height, slope, descend, basin, blend } from '../src/lib/land
 for (const seed of [1, 7, 42, 708]) {
   const ar = 1.8;
   const wells = makeWells(seed, ar);
-  assert.equal(wells.length, 6, 'six wells');
+  assert.equal(wells.length, 7, 'seven wells');
 
   // Well 0 is the deepest point among the well centres.
   const depths = wells.map((w) => height(wells, w.x, w.y));
@@ -46,4 +47,31 @@ for (const seed of [1, 7, 42, 708]) {
   assert.deepEqual(blend(wells, other, 0), wells);
   assert.deepEqual(blend(wells, other, 1), other);
 }
+// Valleys are balanced: the deepest sits near the middle, the rest split left and right.
+for (const seed of [3, 9, 27]) {
+  const ar = 1.8, w = makeWells(seed, ar);
+  const mid = ar / 2;
+  assert.ok(Math.abs(w[0].x - mid) < 0.2 * ar, 'deepest valley near the middle');
+  const left = w.slice(1).filter((v) => v.x < mid).length, right = w.length - 1 - left;
+  assert.equal(left, right, 'other valleys split evenly left and right');
+}
 console.log('solver tests passed');
+
+// ---- Six-node max-cut, QUBO, and annealing spectrum ----
+{
+  const Q = quboMatrix();
+  for (let z = 0; z < 1 << N; z++) {
+    const x = Array.from({ length: N }, (_, i) => (z >> i) & 1);
+    assert.equal(quboValue(Q, x) + cut(z), 0, 'x^T Q x equals minus the cut for every split');
+  }
+  // Jacobi agrees with a known 2x2 answer.
+  const { values } = eigh([[2, 1], [1, 2]]);
+  assert.ok(Math.abs(values[0] - 1) < 1e-9 && Math.abs(values[1] - 3) < 1e-9, 'eigh 2x2');
+  const sp = spectrum(21);
+  assert.ok(Math.abs(sp.rows[0].e[0] + N) < 1e-9, 'H0 ground energy is -N');
+  assert.ok(Math.abs(sp.rows.at(-1).e[0] + sp.best) < 1e-9, 'HP ground energy is minus the best cut');
+  assert.ok(Math.abs(sp.rows.at(-1).pBest - 1) < 1e-6, 'at the end the ground state is all optimal splits');
+  assert.ok(sp.minGap.gap > 0.05, 'gap to the first non-optimal level stays open');
+  assert.equal(EDGES.length, 9);
+}
+console.log('anneal tests passed');

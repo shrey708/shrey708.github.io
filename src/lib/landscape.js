@@ -1,26 +1,35 @@
-// The hero's optimization problem: a smooth landscape of valleys, where lower
-// is better and one valley is the deepest. No DOM code here, so it can be
-// tested on its own.
+// The optimization problem behind the landscape pictures: a smooth surface of
+// valleys, where lower is better and one valley is the deepest. No DOM code
+// here, so it can be tested on its own.
 import { rng } from './rng.js';
 
-// A landscape is a handful of wells. Well 0 is always the deepest.
-// ar is the width of the area in units of its height. The wells are kept
-// inside the box [x0, x1] x [y0, y1] so the page can keep text clear of them.
-// `scale` shrinks the valleys for narrow screens, where there is less room.
-export function makeWells(seed, ar, box = { x0: 0.08, x1: 0.92, y0: 0.14, y1: 0.86 }, n = 6, scale = 1) {
+// A landscape is a handful of wells. Well 0 is always the deepest and sits
+// near the middle. The others come in mirrored pairs, one left and one right
+// of the middle at about the same distance and depth, so the picture is
+// balanced across the width. `ar` is the area's width over its height.
+export function makeWells(seed, ar, box = { x0: 0.06, x1: 0.94, y0: 0.14, y1: 0.86 }, n = 7, scale = 1) {
   const r = rng(seed);
-  const wells = [];
+  const mid = (box.x0 + box.x1) / 2;
+  const half = (box.x1 - box.x0) / 2;
+  const yAt = (f) => box.y0 + f * (box.y1 - box.y0);
+  const far = (w, list, gap) => list.every((o) => Math.hypot(o.x - w.x, o.y - w.y) > gap);
+  const wells = [{ x: (mid + (r() - 0.5) * half * 0.12) * ar, y: yAt(0.35 + 0.3 * r()), a: 1, s: 0.15 * scale }];
   let guard = 0;
-  while (wells.length < n && guard++ < 4000) {
-    const first = wells.length === 0;
-    const w = {
-      x: (box.x0 + r() * (box.x1 - box.x0)) * ar,
-      y: box.y0 + r() * (box.y1 - box.y0),
-      a: first ? 1 : 0.42 + 0.3 * r(),
-      s: (first ? 0.15 : 0.1 + 0.06 * r()) * scale,
-    };
-    const minGap = (guard < 2500 ? 0.3 : 0.2) * scale;
-    if (wells.every((o) => Math.hypot(o.x - w.x, o.y - w.y) > minGap)) wells.push(w);
+  while (wells.length < n && guard++ < 6000) {
+    const gap = (guard < 3500 ? 0.3 : 0.2) * scale;
+    const d = half * (0.3 + 0.7 * r());
+    const a = 0.42 + 0.3 * r();
+    const sz = (0.1 + 0.06 * r()) * scale;
+    const left = { x: (mid - d) * ar, y: yAt(r()), a, s: sz };
+    const right = { x: (mid + d * (0.88 + 0.24 * r())) * ar, y: yAt(r()), a: a * (0.92 + 0.16 * r()), s: sz * (0.9 + 0.2 * r()) };
+    if (wells.length + 1 >= n) {
+      // One slot left: an odd count, so put the last well on whichever side is lighter.
+      const mass = (side) => wells.slice(1).filter((w) => (side < 0 ? w.x < mid * ar : w.x > mid * ar)).reduce((m, w) => m + w.a * w.s * w.s, 0);
+      const pick = mass(-1) <= mass(1) ? left : right;
+      if (far(pick, wells, gap)) wells.push(pick);
+      continue;
+    }
+    if (far(left, wells, gap) && far(right, wells, gap) && Math.hypot(left.x - right.x, left.y - right.y) > gap) wells.push(left, right);
   }
   return wells;
 }

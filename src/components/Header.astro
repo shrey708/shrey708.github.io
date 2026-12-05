@@ -1,0 +1,25 @@
+---
+// Site menu, shared by every page. On the home page the links jump to
+// sections; on other pages they lead back to those sections.
+import site from '../data/site.json';
+interface Props { home?: boolean; current?: string }
+const { home = false, current = '' } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const to = (id: string) => (home ? `#${id}` : `${base}/#${id}`);
+const links = [
+  ['about', 'About'],
+  ['experience', 'Experience'],
+  ['education', 'Education'],
+  ['publications', 'Publications'],
+  ['projects', 'Projects'],
+];
+---
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <nav aria-label="Site">
+    <a class="home" href={home ? '#top' : `${base}/`}>{site.name}</a>
+    {links.map(([id, label]) => <a href={to(id)}>{label}</a>)}
+    <a href={`${base}/optimization/`} class="nav-opt" aria-current={current === 'optimization' ? 'page' : undefined}>Optimization</a>
+    <a href={to('contact')}>Contact</a>
+  </nav>
+</header>

@@ -29,39 +29,31 @@ To enable the resume button, put the PDF in `public/resume.pdf` and set
 
 ## The hero
 
-A general optimization problem fills the whole page behind the content and fades out as you scroll past the opening screen: a landscape of
-valleys where lower is better and one valley is the deepest. It plays on its
-own in four beats and then loops with a new landscape:
+A landscape of valleys fills the whole page behind the content and fades out
+as you scroll past the opening screen. Lower is better and one valley is the
+deepest; it sits near the middle, with the other valleys in mirrored pairs so
+the picture is balanced. Searchers descend it, some tunnel to deeper valleys,
+and the cursor raises a hill they reroute around. A small button in the corner
+pauses it. Searchers behind the headline are dimmed so the text stays readable.
 
-1. Problem: the landscape forms and searchers are scattered across it.
-2. Neural network descent: the searchers follow the slope downhill.
-3. Quantum tunnelling: stuck searchers may pass through a narrow ridge.
-4. Result: the share that reached the deepest valley, before and after.
+The landscape is drawn by `src/scripts/landscape-engine.js`, shared with the
+optimization page. It caches the valley field and, when only the cursor moves,
+repaints just the patch around the hill.
 
-The cursor (anywhere on the page) or a touch on the opening screen raises a
-hill, and the searchers reroute around it. Searchers passing behind the
-headline are dimmed so the text stays readable.
+## Optimization page
 
-A button under the headline opens a short section on how quantum computers
-approach optimization, including where classical solvers still win.
+`/optimization/` (`src/pages/optimization.astro`), reached from the button
+under the headline and from the Optimization tab in the menu. Four parts, all
+on the same six-node max-cut problem:
 
-What is real and what is illustration, as the page itself says:
+1. The QUBO, min xᵀQx, with a graph you can click and the matrix Q.
+2. The Ising form and the annealing Hamiltonian H(s), with the exact energy
+   levels (computed at build time by `src/lib/anneal.js`) and a slider.
+3. The landscape walkthrough: problem, descent, tunnelling, result.
+4. Honest benchmarking, with a pipeline diagram.
 
-- The descent is real gradient descent with momentum, run live.
-- The tunnelling is an illustration. A simple rule imitates it. Nothing
-  quantum runs or is simulated.
-
-Files:
-
-- `src/lib/landscape.js`: the landscape, its slope, and the descent step
-- `src/scripts/hero.js`: timing, captions, cursor input, and drawing
-- `test/solver.test.js`: checks the slope against a numerical derivative and
-  that descent goes downhill
-
-To change pacing, edit `MS` at the top of `hero.js`.
-
-Fallback: with reduced motion or JavaScript off, the hero shows a still
-gradient in the scheme's colours and a one-line explanation.
+The descent is real; the tunnelling is an illustration, as the page says. The
+energy levels are an exact calculation, not a hardware run.
 
 ## Colour scheme
 

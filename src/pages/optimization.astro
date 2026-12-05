@@ -1,0 +1,196 @@
+---
+import site from '../data/site.json';
+import Header from '../components/Header.astro';
+import '../styles/global.css';
+import { N, EDGES, cut, quboMatrix, spectrum } from '../lib/anneal.js';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const Q = quboMatrix();
+const sp = spectrum(81, 6);
+
+// The six-node problem, drawn as two triangles joined by three rungs.
+const XY = [[160, 22], [298, 238], [22, 238], [160, 104], [218, 196], [102, 196]];
+const start = [1, 0, 0, 0, 1, 0];
+const startCut = cut(start.reduce((z, x, i) => z | (x << i), 0));
+
+// Energy-level chart, drawn at build time from the exact spectrum.
+const CW = 640, CH = 320, L = 52, R = 16, T = 18, B = 40;
+const all = sp.rows.flatMap((r) => r.e);
+const lo = Math.floor(Math.min(...all)), hi = Math.ceil(Math.max(...all));
+const cx = (s) => (L + s * (CW - L - R)).toFixed(1);
+const cy = (e) => (T + ((hi - e) / (hi - lo)) * (CH - T - B)).toFixed(1);
+const level = (k) => sp.rows.map((r) => `${cx(r.s)},${cy(r.e[k])}`).join(' ');
+const ticks = [];
+for (let e = lo; e <= hi; e += 2) ticks.push(e);
+const gapRow = sp.minGap;
+const chartData = JSON.stringify({ rows: sp.rows.map((r) => ({ s: r.s, e: r.e, gap: r.gap, p: r.pBest })), lo, hi, CW, CH, L, R, T, B, group: sp.groupSize, best: sp.best });
+const quboData = JSON.stringify({ Q, edges: EDGES, n: N, best: sp.best });
+
+const walkSteps = [['problem', 'Problem'], ['nn', 'Neural network descent'], ['quantum', 'Quantum tunnelling'], ['result', 'Result']];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b1020" />
+    <title>How quantum computers approach optimization, {site.name}</title>
+    <meta name="description" content="A short, honest walk through how optimization problems are written for quantum computers, with interactive diagrams." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230b1020'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%2389c4f0'/%3E%3C/svg%3E" />
+  </head>
+  <body class="opt">
+    <Header current="optimization" />
+
+    <main id="main">
+      <section class="opt-intro">
+        <p class="kicker"><span class="ket">|ψ⟩</span> Optimization</p>
+        <h1>How quantum computers approach optimization</h1>
+        <p class="lede">The short version: rewrite the problem as an energy landscape, let a quantum system search it, and check the answer against the best classical tools. Below, each step uses the same small problem so you can see the pieces connect.</p>
+        <ol class="toc">
+          <li><a href="#qubo"><span>01</span> Write the problem as a landscape</a></li>
+          <li><a href="#qubits"><span>02</span> Map each decision to a qubit</a></li>
+          <li><a href="#search"><span>03</span> Let quantum effects shape the search</a></li>
+          <li><a href="#honest"><span>04</span> Benchmark it honestly</a></li>
+        </ol>
+      </section>
+
+      <!-- 01 -->
+      <section id="qubo" class="part" aria-labelledby="h-qubo">
+        <p class="num">01</p>
+        <h2 id="h-qubo">Write the problem as a landscape</h2>
+        <div class="two">
+          <div class="text">
+            <p>Routing, scheduling and portfolio selection can all be rewritten as a list of yes-or-no decisions, with a cost for every pair of them. That form is called a QUBO, a quadratic unconstrained binary optimization:</p>
+            <p class="eq">min<sub>x</sub> x<sup>T</sup>Q x, &nbsp; x<sub>i</sub> ∈ {'{'}0, 1{'}'}</p>
+            <p>Here is a classic example, max-cut. Split six nodes into two groups so that as many links as possible cross between the groups. Each node's group is one decision, x<sub>i</sub>. With Q<sub>ii</sub> = −(links at node i) and Q<sub>ij</sub> = 1 for each link, the cost x<sup>T</sup>Qx is exactly minus the number of crossing links, so the best split is the lowest point of the landscape.</p>
+            <p class="hint">Click the nodes to move them between groups.</p>
+          </div>
+          <figure class="panel" data-qubo>
+            <script type="application/json" data-qubo-data set:html={quboData}></script>
+            <svg class="graph" viewBox="0 0 320 260" role="img" aria-label="Six nodes in two groups, with links between them. Click a node to move it to the other group.">
+              {EDGES.map(([a, b]) => <line data-edge={`${a}-${b}`} class={start[a] !== start[b] ? 'cut' : ''} x1={XY[a][0]} y1={XY[a][1]} x2={XY[b][0]} y2={XY[b][1]} />)}
+              {XY.map(([x, y], i) => (
+                <g class={`node ${start[i] ? 'one' : 'zero'}`} data-node={i} tabindex="0" role="button" aria-label={`Node ${i + 1}, group ${start[i]}`} transform={`translate(${x} ${y})`}>
+                  <circle r="17" />
+                  <text dy="5">{i + 1}</text>
+                </g>
+              ))}
+            </svg>
+            <div class="readout">
+              <p><span class="lab">x</span> <code data-x>[{start.join(', ')}]</code></p>
+              <p><span class="lab">crossing links</span> <b data-cut>{startCut}</b> <span class="dim">of a possible best of {sp.best}</span></p>
+              <p><span class="lab">x<sup>T</sup>Qx</span> <b data-energy>{-startCut}</b></p>
+            </div>
+            <div class="matrix-wrap">
+              <p class="lab">Q, with the terms that count for this split lit</p>
+              <table class="matrix" data-matrix aria-label="The 6 by 6 matrix Q">
+                <tbody>
+                  {Q.map((row, i) => <tr>{row.map((v, j) => <td class={start[i] && start[j] && v ? 'on' : ''} data-cell={`${i}-${j}`}>{v}</td>)}</tr>)}
+                </tbody>
+              </table>
+            </div>
+            <p class="buttons"><button type="button" data-best>Show a best split</button> <button type="button" data-reset>Start over</button></p>
+          </figure>
+        </div>
+      </section>
+
+      <!-- 02 -->
+      <section id="qubits" class="part" aria-labelledby="h-qubits">
+        <p class="num">02</p>
+        <h2 id="h-qubits">Map each decision to a qubit</h2>
+        <div class="two">
+          <div class="text">
+            <p>Each decision becomes a qubit, and each pairwise cost becomes an interaction between two qubits. Swapping x<sub>i</sub> for a spin z<sub>i</sub> = ±1 turns the QUBO into an Ising energy:</p>
+            <p class="eq">x<sub>i</sub> = (1 − z<sub>i</sub>) / 2 &nbsp;→&nbsp; H<sub>P</sub> = ½ Σ<sub>(i,j)</sub> (Z<sub>i</sub>Z<sub>j</sub> − 1)</p>
+            <p>An annealer, such as D-Wave's, starts in the easy ground state of a simple Hamiltonian H<sub>0</sub> and slowly morphs it into the problem's:</p>
+            <p class="eq">H<sub>0</sub> = −Σ<sub>i</sub> X<sub>i</sub> &nbsp;&nbsp; H(s) = (1 − s) H<sub>0</sub> + s H<sub>P</sub></p>
+            <p>If the change is slow enough, the system stays in the lowest energy level and ends in a best split. How slow is set by the gap between the lowest level and the next one that leads somewhere worse: the smaller the gap, the slower the anneal must go. A gate-based machine, such as IBM's or IonQ's, runs a circuit like QAOA instead, with its settings tuned by a classical optimizer.</p>
+            <p class="hint">Drag the slider, or press Anneal, to move s from 0 to 1.</p>
+          </div>
+          <figure class="panel" data-spectrum>
+            <script type="application/json" data-spectrum-data set:html={chartData}></script>
+            <svg class="chart" viewBox={`0 0 ${CW} ${CH}`} role="img" aria-label={`Energy levels of H(s) for the six-node problem as s goes from 0 to 1. The smallest gap that matters is ${gapRow.gap.toFixed(2)} at s equal to ${gapRow.s.toFixed(2)}.`}>
+              {ticks.map((e) => <><line class="grid" x1={L} x2={CW - R} y1={cy(e)} y2={cy(e)} /><text class="tick" x={L - 8} y={Number(cy(e)) + 4} text-anchor="end">{e}</text></>)}
+              <text class="tick" x={L} y={CH - 12} text-anchor="start">s = 0</text>
+              <text class="tick" x={CW - R} y={CH - 12} text-anchor="end">s = 1</text>
+              <text class="tick" x={(L + CW - R) / 2} y={CH - 12} text-anchor="middle">energy levels as H(s) changes</text>
+              {[5, 4, 3, 2, 1, 0].map((k) => <polyline class={k === 0 ? 'lv ground' : k < sp.groupSize ? 'lv tie' : 'lv'} points={level(k)} />)}
+              <line class="gapmark" x1={cx(gapRow.s)} x2={cx(gapRow.s)} y1={cy(gapRow.e[0])} y2={cy(gapRow.e[sp.groupSize])} />
+              <line class="smark" data-smark x1={cx(0)} x2={cx(0)} y1={T} y2={CH - B} />
+              <circle class="sdot" data-sdot cx={cx(0)} cy={cy(sp.rows[0].e[0])} r="5" />
+            </svg>
+            <label class="slider">s <input type="range" min="0" max={sp.rows.length - 1} value="0" step="1" data-s /> <output data-s-out>0.00</output></label>
+            <div class="readout">
+              <p><span class="lab">gap to the next level that leads somewhere worse</span> <b data-gap>{sp.rows[0].gap.toFixed(2)}</b></p>
+              <p><span class="lab">chance the lowest level is a best split</span> <b data-p>{Math.round(sp.rows[0].pBest * 100)}%</b></p>
+              <div class="pbar" aria-hidden="true"><i data-pbar style={`width:${(sp.rows[0].pBest * 100).toFixed(1)}%`}></i></div>
+            </div>
+            <p class="buttons"><button type="button" data-anneal>Anneal</button></p>
+            <figcaption>Exact energy levels for this problem, computed by diagonalising H(s). The blue line is the lowest level; the paler ones tie with it at the end because {sp.nBest} different splits are equally good. The short bar marks the smallest gap that matters, {gapRow.gap.toFixed(2)} at s ≈ {gapRow.s.toFixed(2)}. This is a calculation, not a run on hardware.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- 03 -->
+      <section id="search" class="part" aria-labelledby="h-search">
+        <p class="num">03</p>
+        <h2 id="h-search">Let quantum effects shape the search</h2>
+        <div class="text wide">
+          <p>A quantum state carries weight across many candidate answers at once:</p>
+          <p class="eq">|ψ⟩ = Σ<sub>x</sub> α<sub>x</sub> |x⟩ &nbsp;&nbsp; P(x) = |α<sub>x</sub>|²</p>
+          <p>Interference shifts that weight toward good answers, and during annealing the state can tunnel through tall, narrow ridges that trap a classical search. Each run ends in a measurement that returns one answer x with probability P(x), so the machine is sampled many times. The picture below compares the two ideas on a landscape with several valleys.</p>
+        </div>
+        <figure class="panel walk" data-walk>
+          <div class="walk-tabs" role="group" aria-label="Stages of the demonstration">
+            {walkSteps.map(([id, label]) => <button type="button" data-walk-step={id} aria-pressed="false">{label}</button>)}
+          </div>
+          <div class="walk-stage" data-walk-stage>
+            <p class="walk-still">This demonstration needs JavaScript and motion turned on.</p>
+          </div>
+          <div class="controls">
+            <p class="caption" data-walk-caption>Picture every possible answer as a landscape, where lower is better. Optimization is the search for its deepest valley.</p>
+            <button type="button" data-walk-pause hidden>Pause</button>
+          </div>
+          <p class="status" data-walk-status aria-live="polite"></p>
+          <figcaption>The descent is real gradient descent with momentum, running in your browser. The tunnelling is an illustration: a simple rule lets a searcher in a shallow valley jump to a deeper one nearby, and no quantum hardware or simulation is involved. On real problems, classical tricks such as restarts and momentum often do the same job. Move your cursor over the picture to raise a hill.</figcaption>
+        </figure>
+      </section>
+
+      <!-- 04 -->
+      <section id="honest" class="part" aria-labelledby="h-honest">
+        <p class="num">04</p>
+        <h2 id="h-honest">Benchmark it honestly</h2>
+        <div class="two">
+          <div class="text">
+            <p>Today's machines are small and noisy, and no general quantum speedup for optimization has been shown. On most real problems, strong classical solvers such as Gurobi and CPLEX, or a well-tuned heuristic, still win.</p>
+            <p>That is why I treat quantum as one component of a larger system. Deep learning proposes a fast first answer, classical solvers finish it, and quantum takes the sub-problems where it can be tested fairly against those baselines, on the same instances, time budget and quality target.</p>
+            <ul class="checks">
+              <li>Compare against the strongest classical method, not a weak one.</li>
+              <li>Count the whole time: encoding, queueing and repeated sampling.</li>
+              <li>Report where classical wins, not only where quantum does.</li>
+            </ul>
+          </div>
+          <figure class="panel">
+            <svg class="pipe" viewBox="0 0 320 340" role="img" aria-label="Pipeline: deep learning proposes, classical solvers finish, quantum handles small sub-problems, and every result is benchmarked against Gurobi, CPLEX and tuned heuristics.">
+              <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="arrowhead" /></marker></defs>
+              <g class="box learn"><rect x="40" y="10" width="240" height="56" rx="10" /><text x="160" y="34">Deep learning</text><text class="sub" x="160" y="53">proposes a fast first answer</text></g>
+              <line class="flow" x1="160" y1="66" x2="160" y2="92" marker-end="url(#arr)" />
+              <g class="box ink"><rect x="40" y="94" width="240" height="56" rx="10" /><text x="160" y="118">Classical solver</text><text class="sub" x="160" y="137">refines and finishes it</text></g>
+              <line class="flow" x1="160" y1="150" x2="160" y2="176" marker-end="url(#arr)" />
+              <g class="box quantum"><rect x="70" y="178" width="180" height="56" rx="10" /><text x="160" y="202">Quantum</text><text class="sub" x="160" y="221">small sub-problems</text></g>
+              <line class="flow" x1="160" y1="234" x2="160" y2="260" marker-end="url(#arr)" />
+              <g class="box quant"><rect x="20" y="262" width="280" height="64" rx="10" /><text x="160" y="288">Benchmark every result</text><text class="sub" x="160" y="308">against Gurobi, CPLEX, tuned heuristics</text></g>
+            </svg>
+          </figure>
+        </div>
+        <p class="back"><a href={`${base}/`}>Back to the home page</a></p>
+      </section>
+    </main>
+
+    <footer><p>© {new Date().getFullYear()} {site.name}</p></footer>
+
+    <script>
+      import '../scripts/opt-page.js';
+    </script>
+  </body>
+</html>
