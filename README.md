@@ -1,4 +1,6 @@
-# Personal site skeleton
+# shrey708.github.io
+
+Personal website of Shrey Upadhyay, live at https://shrey708.github.io.
 
 Static site for GitHub Pages, built with Astro. All interactivity is client-side.
 
