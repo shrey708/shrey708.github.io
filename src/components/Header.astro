@@ -18,8 +18,8 @@ const links = [
 <header>
   <nav aria-label="Site">
     <a class="home" href={home ? '#top' : `${base}/`}>{site.name}</a>
-    {links.map(([id, label]) => <a href={to(id)}>{label}</a>)}
     <a href={`${base}/optimization/`} class="nav-opt" aria-current={current === 'optimization' ? 'page' : undefined}>Optimization</a>
+    {links.map(([id, label]) => <a href={to(id)}>{label}</a>)}
     <a href={to('contact')}>Contact</a>
   </nav>
 </header>
