@@ -1,0 +1,65 @@
+{
+  "draft": false,
+  "name": "Shrey Upadhyay",
+  "role": "Optimization engineer",
+  "tagline": "Deep learning proposes, classical solvers finish, and quantum is one tool among several.",
+  "about": [
+    "Most of my work sits where deep learning meets combinatorial optimization: routing fleets, allocating capital, scheduling scarce resources. Learned models propose, classical solvers refine, and I benchmark everything against strong baselines such as Gurobi and CPLEX. Quantum computing is part of my toolkit, and I use it where it earns its place.",
+    "I am a Founding Engineer at Spindle Quantum, where I lead a team of four and own the optimization engine behind our logistics and finance products. Before that I built physics-informed models for pipeline risk with GTI Energy and worked on autonomous-driving perception at UCLA with Lyft's Level 4 team. I trained as a physicist."
+  ],
+  "email": "shrey@ucla.edu",
+  "resume": {
+    "ready": false,
+    "file": "resume.pdf"
+  },
+  "patents": "Two provisional patents filed.",
+  "links": [
+    {
+      "label": "GitHub",
+      "href": "https://github.com/shrey708"
+    }
+  ],
+  "tracks": {
+    "ml": "Machine learning",
+    "quantum": "Quantum",
+    "quant": "Quant finance"
+  },
+  "education": [
+    {
+      "school": "University of California, Los Angeles",
+      "degree": "MS, Quantum Science and Technology",
+      "dates": "2023 to 2024",
+      "note": "Teaching Assistant, AI and Machine Learning"
+    },
+    {
+      "school": "Pandit Deendayal Energy University",
+      "degree": "BS (Hons.), Physics",
+      "dates": "2019 to 2023"
+    }
+  ],
+  "skills": [
+    {
+      "group": "Optimization",
+      "items": "Gurobi, CPLEX, CBC, OR-Tools, QUBO formulation, combinatorial and convex optimization"
+    },
+    {
+      "group": "Machine learning",
+      "items": "PyTorch, JAX, TensorFlow, Hugging Face, Ray, MLflow, reinforcement learning, vLLM, SGLang"
+    },
+    {
+      "group": "Quantum",
+      "items": "Qiskit, Cirq, PennyLane, D-Wave Ocean, compilation and error mitigation"
+    },
+    {
+      "group": "Languages and infrastructure",
+      "items": "Python, C++, CUDA, SQL, AWS, GCP, Docker, Kubernetes, Spark"
+    }
+  ],
+  "headline": "Shrey Upadhyay builds optimization systems.",
+  "statement": "I turn messy real-world problems into mathematics, then build the solver that answers fast enough to matter.",
+  "notation": {
+    "ml": "∇ machine learning",
+    "quantum": "|quantum⟩",
+    "quant": "σ(quant finance)"
+  }
+}

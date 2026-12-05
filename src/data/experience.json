@@ -1,0 +1,111 @@
+[
+  {
+    "org": "Spindle Quantum",
+    "title": "Founding Engineer",
+    "place": "New York",
+    "dates": "Jul 2025 to present",
+    "tracks": [
+      "ml",
+      "quantum",
+      "quant"
+    ],
+    "points": [
+      "Lead four engineers and own the core of a hybrid optimization platform that turns a plain-English problem into a constraint-aware formulation. It cut formulation time by 10x and is live in logistics and finance.",
+      "Led R&D on transformer-based fleet routing with sparse attention, reaching 5 to 10% lower route cost than time-capped Gurobi and CPLEX on fleets of more than 2,000 stops.",
+      "Scaled the formulation LLM on vLLM and SGLang with FP8 weights, KV and prefix caching, and speculative decoding: 2x lower median latency and 40% lower cost per million tokens against a BF16 baseline on H100.",
+      "Built the execution path across IBM, IonQ, Rigetti and D-Wave hardware, with custom compilation passes for each device's native gates and connectivity.",
+      "Fine-tuned Kronos, an open-source financial foundation model, to rank assets by expected return, with about 15% better ranking accuracy (RankIC) than LightGBM in walk-forward tests."
+    ],
+    "start": "2025-07",
+    "end": null,
+    "short": "Spindle",
+    "id": "spindle"
+  },
+  {
+    "org": "GTI Energy / UCLA",
+    "title": "Reliability Engineer",
+    "place": "Los Angeles",
+    "dates": "Jan 2025 to Jul 2025",
+    "tracks": [
+      "ml"
+    ],
+    "points": [
+      "Developed a Bayesian physics-informed neural network for gas distribution risk analysis from LiDAR point clouds.",
+      "Achieved 9% lower RMSE than a Bayesian belief network on probabilistic lifetime prediction."
+    ],
+    "start": "2025-01",
+    "end": "2025-07",
+    "short": "GTI Energy",
+    "id": "gti-energy"
+  },
+  {
+    "org": "UCLA Samueli School of Engineering",
+    "short": "UCLA Samueli",
+    "title": "R&D Engineer, ML",
+    "confirm": true,
+    "place": "Los Angeles",
+    "dates": "May 2024 to Jul 2025",
+    "tracks": [
+      "ml"
+    ],
+    "points": [
+      "Worked with Lyft Level 4 on multi-modal sensor fusion (LiDAR, radar, camera) for the autonomous-driving perception stack, under ISO 26262 functional-safety and AUTOSAR requirements.",
+      "Implemented a Transformer-CNN hybrid for 3D point clouds with VoxelNet-style encoding, integrated with DiffSF for trajectory prediction and scene-flow estimation."
+    ],
+    "start": "2024-05",
+    "end": "2025-07",
+    "id": "ucla-samueli"
+  },
+  {
+    "org": "Qkrishi",
+    "title": "Researcher in Quantum Finance",
+    "confirm": true,
+    "place": "Delhi",
+    "dates": "May 2022 to May 2023",
+    "tracks": [
+      "quantum",
+      "quant"
+    ],
+    "points": [
+      "Implemented variational and minimum-eigensolver methods for portfolio optimization using Sharpe ratio and multi-step binomial models.",
+      "Benchmarked the quantum methods against classical approaches. The work was published at IEEE Quantum Computing and Engineering in 2022."
+    ],
+    "start": "2022-05",
+    "end": "2023-05",
+    "short": "Qkrishi",
+    "id": "qkrishi"
+  },
+  {
+    "org": "Bertram Solutions",
+    "title": "Software Development Intern",
+    "place": "Kirkland, WA",
+    "dates": "Jan 2023 to Mar 2023",
+    "tracks": [
+      "quant"
+    ],
+    "points": [
+      "Ran ML models on a high-frequency tick-data pipeline, studying market-maker versus market-taker dynamics at 10 ms, 100 ms and 1 s horizons."
+    ],
+    "start": "2023-01",
+    "end": "2023-03",
+    "short": "Bertram",
+    "id": "bertram"
+  },
+  {
+    "org": "QRDLab",
+    "title": "Summer Intern, Quantum Error Correction",
+    "confirm": true,
+    "place": "Kolkata",
+    "dates": "May 2021 to Jul 2021",
+    "tracks": [
+      "quantum"
+    ],
+    "points": [
+      "Suppressed crosstalk with dynamical decoupling and LDPC codes on IBM hardware."
+    ],
+    "start": "2021-05",
+    "end": "2021-07",
+    "short": "QRDLab",
+    "id": "qrdlab"
+  }
+]

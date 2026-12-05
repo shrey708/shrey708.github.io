@@ -1,0 +1,396 @@
+---
+import '@fontsource-variable/hepta-slab/wght.css';
+import '@fontsource-variable/hanken-grotesk/wght.css';
+import site from '../data/site.json';
+import experience from '../data/experience.json';
+import publications from '../data/publications.json';
+import projects from '../data/projects.json';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const flag = (item) => site.draft && item.confirm;
+const trackKeys = Object.keys(site.tracks);
+
+const steps = ['Problem', 'Neural network descent', 'Quantum tunnelling', 'Result'];
+
+// Career board: every role as a block on its track's row, placed by date.
+const now = new Date();
+const mo = (s) => { const [y, m] = s.split('-').map(Number); return y * 12 + (m - 1); };
+const T0 = mo('2021-01');
+const T1 = now.getFullYear() * 12 + now.getMonth() + 1;
+const pct = (v) => (((v - T0) / (T1 - T0)) * 100).toFixed(2);
+const board = trackKeys.map((key) => {
+  const lanes = [];
+  const items = experience
+    .filter((e) => e.tracks.includes(key))
+    .map((e) => ({ e, a: mo(e.start), b: e.end ? mo(e.end) + 1 : T1 }))
+    .sort((p, q) => p.a - q.a)
+    .map((it) => {
+      let lane = lanes.findIndex((end) => end <= it.a);
+      if (lane < 0) lane = lanes.length;
+      lanes[lane] = it.b;
+      return { ...it, lane };
+    });
+  return { key, label: site.tracks[key], items, lanes: Math.max(1, lanes.length) };
+});
+const years = [];
+for (let y = 2021; y * 12 < T1; y++) years.push(y);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b1020" />
+    <title>{site.name}, {site.role}</title>
+    <meta name="description" content={`${site.headline} ${site.tagline}`} />
+    <meta property="og:title" content={`${site.name}, ${site.role}`} />
+    <meta property="og:description" content={`${site.headline} ${site.tagline}`} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230f2a20'/%3E%3Crect x='2' y='3' width='9' height='3' fill='%23f58a5e'/%3E%3Crect x='2' y='7' width='12' height='3' fill='%23f4efe0'/%3E%3Crect x='2' y='11' width='6' height='3' fill='%2389c4f0'/%3E%3C/svg%3E" />
+    {site.draft && <meta name="robots" content="noindex" />}
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    {site.draft && <p class="draft" role="note">Draft. Items marked “confirm” need your check, and the wording will be tuned to your writing sample.</p>}
+
+    <header>
+      <nav aria-label="Sections">
+        <a class="home" href="#top">{site.name}</a>
+        <a href="#about">About</a>
+        <a href="#experience">Experience</a>
+        <a href="#publications">Publications</a>
+        <a href="#projects">Projects</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section id="top" class="hero" data-hero>
+        <div class="scrim" aria-hidden="true"></div>
+        <div class="hero-inner">
+          <div class="intro">
+            <h1>
+              <span class="line">Shrey Upadhyay</span>
+              <span class="line">builds optimization</span>
+              <span class="line">systems.</span>
+            </h1>
+            <p class="tagline line">{site.tagline}</p>
+            <p class="actions line">
+              {site.resume.ready && <a class="btn primary" href={`${base}/${site.resume.file}`} download>Download resume</a>}
+              <a class={site.resume.ready ? 'btn' : 'btn primary'} href={`mailto:${site.email}`}>Email me</a>
+            </p>
+          </div>
+          <div class="hud line">
+            <div data-live hidden>
+              <ol class="steps" aria-label="Stages of the demonstration">
+                {steps.map((label) => <li data-step>{label}</li>)}
+              </ol>
+              <div class="controls">
+                <p class="caption" data-caption></p>
+                <button type="button" data-pause>Pause</button>
+              </div>
+            </div>
+            <p class="status" data-status aria-live="polite">Picture every possible answer to a problem as a landscape, where lower is better. Optimization is the search for its deepest valley.</p>
+            <small>The descent is real gradient descent running in your browser. The tunnelling is an illustration: a simple rule imitates it, and no quantum hardware or simulation is involved. On real problems, classical tricks such as restarts and momentum often do the same job, which is why quantum is one tool among several.</small>
+          </div>
+        </div>
+      </section>
+
+      <section id="about" aria-labelledby="h-about">
+        <h2 id="h-about" class="sr">About</h2>
+        <p class="statement" data-statement>{site.statement}</p>
+        <div class="split">
+          <div class="prose">
+            {site.about.map((p) => <p>{p}</p>)}
+          </div>
+          <div class="facts">
+            <h3>Education</h3>
+            <ul class="plain">
+              {site.education.map((e) => <li><strong>{e.degree}</strong><br />{e.school}, {e.dates}{e.note && <><br /><span class="meta">{e.note}</span></>}</li>)}
+            </ul>
+            <h3>Patents</h3>
+            <p>{site.patents}</p>
+          </div>
+        </div>
+        <dl class="skills">
+          {site.skills.map((k) => <div><dt>{k.group}</dt><dd>{k.items}</dd></div>)}
+        </dl>
+      </section>
+
+      <section id="experience" aria-labelledby="h-exp">
+        <h2 id="h-exp">Six roles on three tracks</h2>
+
+        <div class="board">
+          <div class="years" aria-hidden="true">
+            {years.map((y) => <span style={`left:${pct(y * 12)}%`}>{y}</span>)}
+          </div>
+          {board.map((row) => (
+            <div class={`brow ${row.key}`} style={`--lanes:${row.lanes}`}>
+              <p class="blabel">{row.label}</p>
+              <div class="blane">
+                {row.items.map(({ e, a, b, lane }) => (
+                  <a class="bblock" href={`#role-${e.id}`} data-role={e.id}
+                     style={`left:${pct(a)}%;width:calc(${(((b - a) / (T1 - T0)) * 100).toFixed(2)}% - 3px);--lane:${lane}`}
+                     aria-label={`${e.title}, ${e.org}, ${e.dates}`}><span>{e.short}</span></a>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div class="filters" role="group" aria-label="Filter roles and projects by track">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          {Object.entries(site.tracks).map(([k, v]) => <button type="button" class={k} data-filter={k} aria-pressed="false">{v}</button>)}
+          <span class="sr" data-filter-count aria-live="polite"></span>
+        </div>
+
+        <ol class="list">
+          {experience.map((e, n) => (
+            <li class="card" id={`role-${e.id}`} data-tracks={e.tracks.join(' ')}>
+              <div class="when">
+                <p>{e.dates}</p>
+                <p class="meta">{e.place}</p>
+              </div>
+              <div>
+                <h3>{e.title}, {e.org} {flag(e) && <mark>confirm</mark>}</h3>
+                <ul class="points">{e.points.map((pt) => <li>{pt}</li>)}</ul>
+                <ul class="tags">{e.tracks.map((t, i) => <li class={t} style={`--i:${i};--len:${site.notation[t].length}`}><span class="sr">{site.tracks[t]}</span><span class="nt" aria-hidden="true">{site.notation[t]}</span></li>)}</ul>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section id="publications" aria-labelledby="h-pub">
+        <h2 id="h-pub">Four papers</h2>
+        <ol class="list">
+          {publications.map((p) => (
+            <li class="card">
+              <div class="when">
+                <p>{p.status}</p>
+              </div>
+              <div>
+                <h3>{p.href ? <a href={p.href}>{p.title}</a> : p.title} {flag(p) && <mark>confirm</mark>}</h3>
+                {p.authors && <p class="meta">{p.authors}</p>}
+                <p class="meta">{p.venue}</p>
+                {p.summary && <p>{p.summary}</p>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section id="projects" aria-labelledby="h-proj">
+        <h2 id="h-proj">Things I have built</h2>
+        <ol class="work">
+          {projects.map((p, n) => (
+            <li class="project" data-tracks={p.tracks.join(' ')}>
+              <p class="year">{p.year}</p>
+              <div class="what">
+                <h3>{p.href ? <a href={p.href}>{p.name}</a> : p.name} {flag(p) && <mark>confirm</mark>}</h3>
+                <p class="meta">{p.place}</p>
+              </div>
+              <div class="how">
+                <p>{p.summary}</p>
+                <ul class="tags">{p.tracks.map((t, i) => <li class={t} style={`--i:${i};--len:${site.notation[t].length}`}><span class="sr">{site.tracks[t]}</span><span class="nt" aria-hidden="true">{site.notation[t]}</span></li>)}</ul>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section id="contact" aria-labelledby="h-contact">
+        <h2 id="h-contact">Get in touch</h2>
+        <p class="big"><a href={`mailto:${site.email}`}>{site.email}</a></p>
+        <ul class="links">
+          {site.links.map((l) => <li><a href={l.href} rel="me">{l.label}</a> {flag(l) && <mark>confirm</mark>}</li>)}
+        </ul>
+      </section>
+    </main>
+
+    <footer><p>© {now.getFullYear()} {site.name}</p></footer>
+
+    <script>
+      import '../scripts/hero.js';
+      import '../scripts/page.js';
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  /* Tokens. Every colour and font on the page goes through one of these.
+     The scheme sets a dark ground, a light ink, three track colours that
+     mean the same thing everywhere (machine learning, quantum, quant
+     finance), and three splash colours for the hero landscape. */
+  :root {
+    --flag: oklch(0.92 0.12 95);
+    --font-display: "Hepta Slab Variable", "Rockwell", "Roboto Slab", serif;
+    --font-body: "Hanken Grotesk Variable", "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+    --ease: cubic-bezier(0.2, 0, 0, 1);
+    color-scheme: dark;
+  }
+  /* Aurora: blue-black with electric blue, violet and pink. */
+  :root {
+    --paper: oklch(0.17 0.03 265); --paper-2: oklch(0.21 0.035 265); --paper-3: oklch(0.27 0.035 265); --rule: oklch(0.38 0.03 265);
+    --ink: oklch(0.96 0.01 250); --ink-2: oklch(0.80 0.03 255); --on-color: oklch(0.17 0.03 265);
+    --learn: oklch(0.76 0.15 350); --quantum: oklch(0.80 0.12 220); --quant: oklch(0.86 0.14 95);
+    --splash-1: #ff4fa3; --splash-2: #8b5cf6; --splash-3: #2f6bff; --paper-hex: #0b1020;
+  }
+  .ml { --track: var(--learn); }
+  .quantum { --track: var(--quantum); }
+  .quant { --track: var(--quant); }
+
+  * { box-sizing: border-box; }
+  html, body { overflow-x: clip; }
+  html { scroll-behavior: smooth; scroll-padding-top: 4.5rem; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.6 var(--font-body); }
+  header nav, main > section:not(.hero), .hero-inner, footer { max-width: 70rem; margin: 0 auto; padding-left: 1.25rem; padding-right: 1.25rem; }
+  h1, h2, h3 { font-family: var(--font-display); color: var(--ink); overflow-wrap: break-word; min-width: 0; }
+  p { margin: 0; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: .2rem; }
+  .skip { position: absolute; left: -999px; z-index: 10; }
+  .skip:focus { left: 1rem; top: 1rem; background: var(--paper); padding: .5rem; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .small, .meta, small { font-size: .9375rem; color: var(--ink-2); }
+  .draft { padding: .5rem 1.25rem; background: var(--flag); color: var(--on-color); font-size: .875rem; }
+  mark { font: 400 .75rem var(--font-body); background: var(--flag); color: var(--on-color); padding: 0 .3rem; border-radius: .15rem; }
+  [hidden] { display: none !important; }
+
+  /* Links: the underline thickens on hover. */
+  a { color: var(--ink); text-decoration: none; }
+  main a:not(.btn):not(.bblock) { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; transition: background-size .25s var(--ease); }
+  main a:not(.btn):not(.bblock):hover { background-size: 100% 3px; }
+
+  header { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--rule); }
+  nav { display: flex; flex-wrap: wrap; gap: .25rem 1.4rem; padding-top: .9rem; padding-bottom: .9rem; align-items: baseline; }
+  nav a { color: var(--ink-2); font-size: .9375rem; padding: .2rem 0; background: linear-gradient(var(--ink), var(--ink)) 0 100% / 0 2px no-repeat; transition: background-size .25s var(--ease), color .15s ease-out; }
+  nav a:hover { color: var(--ink); background-size: 100% 2px; }
+  nav .home { color: var(--ink); font: 700 1rem var(--font-display); margin-right: auto; }
+
+  main > section:not(.hero) { padding-top: 5rem; padding-bottom: 5rem; }
+  h2 { font-size: clamp(1.9rem, 4.5vw, 3rem); font-weight: 700; line-height: 1.08; letter-spacing: -.01em; margin: 0 0 2.25rem; }
+  h3 { font-size: 1.125rem; font-weight: 600; line-height: 1.35; margin: 0; }
+
+  /* Hero: the landscape fills the opening screen behind the headline. */
+  .hero { position: relative; isolation: isolate; overflow: hidden; touch-action: pan-y;
+    /* Still picture for visitors without scripting or with reduced motion. */
+    background:
+      radial-gradient(34rem 26rem at 78% 42%, var(--splash-1), transparent 62%),
+      radial-gradient(30rem 24rem at 60% 72%, var(--splash-2), transparent 64%),
+      radial-gradient(36rem 28rem at 92% 80%, var(--splash-3), transparent 66%),
+      var(--paper); }
+  .hero.live { background: var(--paper); }
+  .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; display: block; }
+  .scrim { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, var(--paper) 0%, var(--paper) 30%, transparent 62%); }
+  .hero-inner { position: relative; min-height: min(calc(100svh - 3.5rem), 58rem); display: grid; gap: 2rem; align-content: space-between; padding-top: 3rem; padding-bottom: 1.5rem; }
+  @media (min-width: 60rem) {
+    .scrim { background: linear-gradient(90deg, var(--paper) 0%, var(--paper) 26%, transparent 58%); }
+    .hero-inner { padding-top: 4.5rem; }
+  }
+  h1 { font-size: clamp(2.4rem, 5.2vw, 4.25rem); font-weight: 800; line-height: 1.03; letter-spacing: -.02em; margin: 0 0 1.5rem; }
+  h1 .line { display: block; }
+  .tagline { font-size: 1.25rem; color: var(--ink); max-width: 32ch; }
+  .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+  .btn { display: inline-block; padding: .8rem 1.25rem; border: 2px solid var(--ink); color: var(--ink); background: var(--paper); border-radius: .5rem; font-weight: 600; transition: transform .15s ease-out, background-color .15s ease-out, border-color .15s ease-out, color .15s ease-out; }
+  a.btn:hover { background: var(--ink); color: var(--on-color); }
+  a.btn:active, button:active:not(:disabled) { transform: scale(0.96); }
+  .btn.primary { background: var(--ink); color: var(--on-color); }
+  a.btn.primary:hover { background: var(--quant); border-color: var(--quant); }
+  .btn.off { opacity: .85; }
+
+  /* Hero entrance: runs once on load, only when page.js has confirmed motion is welcome. */
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  .enter .hero .line { animation: rise .7s var(--ease) both; }
+  .enter .hero h1 .line:nth-child(2) { animation-delay: .09s; }
+  .enter .hero h1 .line:nth-child(3) { animation-delay: .18s; }
+  .enter .hero .tagline { animation-delay: .3s; }
+  .enter .hero .actions { animation-delay: .4s; }
+  .enter .hero .hud { animation-delay: .55s; }
+
+  /* The panel that narrates the landscape. */
+  .hud { background: var(--paper-2); border-radius: .75rem; padding: 1rem 1.15rem; display: grid; gap: .6rem; max-width: 36rem; }
+  @media (min-width: 60rem) { .hud { justify-self: start; } }
+  .hud small { font-size: .8125rem; line-height: 1.45; }
+  button { font: 500 .9375rem var(--font-body); padding: .4rem .85rem; background: var(--paper-2); color: var(--ink); border: 1px solid var(--rule); border-radius: 999px; cursor: pointer; transition: transform .15s ease-out, background-color .15s ease-out, border-color .15s ease-out, color .15s ease-out; }
+  button:hover:not(:disabled) { border-color: var(--ink); }
+  button[aria-pressed="true"] { background: var(--track, var(--ink)); border-color: var(--track, var(--ink)); color: var(--on-color); font-weight: 600; }
+  .steps { list-style: none; display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; padding: 0; margin: 0 0 .7rem; font-size: .875rem; color: var(--ink-2); }
+  .steps li { padding-bottom: .3rem; border-bottom: 3px solid var(--paper-3); transition: color .2s ease-out, border-color .2s ease-out; }
+  .steps li[data-done] { color: var(--ink); border-bottom-color: var(--rule); }
+  .steps li[aria-current] { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
+  .steps li[aria-current]:nth-child(2) { border-bottom-color: var(--learn); }
+  .steps li[aria-current]:nth-child(3) { border-bottom-color: var(--quantum); }
+  .controls { display: flex; gap: .75rem; align-items: flex-start; }
+  .caption { flex: 1; min-height: 4.8em; }
+  .status { color: var(--ink-2); font-size: .9375rem; }
+  .hero.live .status { min-height: 3.2em; }
+
+  /* About */
+  .statement { font: 600 clamp(1.6rem, 3.6vw, 2.75rem)/1.2 var(--font-display); max-width: 24ch; margin-bottom: 3.5rem; }
+  .statement .w { color: var(--ink-2); transition: color .25s ease-out; }
+  .statement .w.lit { color: var(--ink); }
+  .statement .w.lit.c1 { color: var(--learn); }
+  .statement .w.lit.c2 { color: var(--quant); }
+  .statement .w.lit.c3 { color: var(--quantum); }
+  .split { display: grid; gap: 2.5rem; }
+  @media (min-width: 52rem) { .split { grid-template-columns: 1.6fr 1fr; gap: 4rem; } }
+  .prose p { max-width: 60ch; margin-bottom: 1.1rem; }
+  .facts h3 { margin-bottom: .7rem; }
+  .facts h3:not(:first-child) { margin-top: 1.75rem; }
+  .plain { list-style: none; padding: 0; margin: 0; display: grid; gap: .9rem; }
+  .skills { margin: 3.5rem 0 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+  .skills div { background: var(--paper-2); border-radius: .75rem; padding: 1.25rem; }
+  .skills dt { font: 600 1.0625rem var(--font-display); margin-bottom: .4rem; }
+  .skills dd { margin: 0; color: var(--ink-2); font-size: .9375rem; }
+
+  /* Career board */
+  .board { position: relative; margin-bottom: 2.5rem; padding-top: 1.6rem; display: grid; gap: .5rem; }
+  .years { position: absolute; inset: 0; pointer-events: none; }
+  .years span { position: absolute; top: 0; bottom: 0; font-size: .8125rem; color: var(--ink-2); border-left: 1px solid var(--paper-3); padding-left: .35rem; }
+  .brow { position: relative; }
+  .blabel { font-size: .875rem; font-weight: 600; color: var(--track); margin-bottom: .2rem; }
+  .blane { position: relative; height: calc(var(--lanes) * 2.1rem); background: var(--paper-2); border-radius: .4rem; }
+  .bblock { position: absolute; top: calc(var(--lane) * 2.1rem + .2rem); height: 1.7rem; min-width: .5rem; border-radius: .3rem; background: var(--track); color: var(--on-color); font-size: .8125rem; font-weight: 600; line-height: 1.7rem; overflow: hidden; white-space: nowrap; transition: transform .15s ease-out, filter .15s ease-out; }
+  .bblock span { padding: 0 .45rem; }
+  .bblock:hover, .bblock.hot { transform: translateY(-2px); filter: brightness(1.12); }
+  .card.hot h3 { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .25em; }
+
+  .filters { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.25rem; }
+  .list { list-style: none; padding: 0; margin: 0; display: grid; }
+  .card { display: grid; gap: .5rem 2.5rem; padding: 1.75rem 0; border-top: 1px solid var(--rule); scroll-margin-top: 5rem; }
+  @media (min-width: 46rem) { .card { grid-template-columns: 12rem minmax(0, 1fr); } }
+  .when p:first-child { font-weight: 600; }
+  .card p { margin-top: .35rem; max-width: 66ch; }
+  .points { margin: .6rem 0 0; padding-left: 1.1rem; display: grid; gap: .5rem; max-width: 68ch; }
+  .points li::marker { color: var(--ink-2); }
+  /* Track labels are written as notation: a gradient for machine learning,
+     a ket for quantum, a volatility for quant finance. Each types itself in
+     when its row scrolls into view. The filter buttons above act as the key. */
+  @keyframes type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  .tags { list-style: none; display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; padding: 0; margin: 1.1rem 0 0; }
+  .tags li { font: 500 .9375rem/1.4 var(--font-mono); color: var(--track); white-space: nowrap; }
+  .nt { display: inline-block; background: linear-gradient(var(--track), var(--track)) 0 100% / 0 2px no-repeat; transition: background-size .25s var(--ease); }
+  .tags li:hover .nt { background-size: 100% 2px; }
+  .enter .tags li:not(.seen) .nt { clip-path: inset(0 100% 0 0); }
+  .enter .tags li.seen .nt { animation: type calc(var(--len) * 38ms) steps(var(--len)) calc(var(--i) * 260ms + 120ms) both; }
+  /* Projects: an editorial list. The year is set large in the display face,
+     the name and place sit beside it, and the description takes the last column. */
+  .work { list-style: none; padding: 0; margin: 0; border-bottom: 1px solid var(--rule); }
+  .project { display: grid; gap: .6rem 2.5rem; padding: 2rem 0; border-top: 1px solid var(--rule); transition: border-color .2s ease-out; }
+  .project:hover { border-top-color: var(--ink); }
+  .year { font: 800 clamp(2rem, 4vw, 3rem)/1 var(--font-display); color: var(--paper-3); font-variant-numeric: tabular-nums; transition: color .2s ease-out; }
+  .project:hover .year { color: var(--ink); }
+  .project h3 { font-size: 1.3rem; line-height: 1.25; }
+  .project .meta { margin-top: .4rem; }
+  .how p { max-width: 58ch; }
+  @media (min-width: 54rem) { .project { grid-template-columns: 7rem minmax(0, 1fr) minmax(0, 1.25fr); align-items: start; } }
+  .big { font: 700 clamp(1.5rem, 5vw, 3rem)/1.15 var(--font-display); margin-bottom: 1.5rem; overflow-wrap: anywhere; }
+  .links { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 1.5rem; }
+  footer { padding-top: 2rem; padding-bottom: 3rem; color: var(--ink-2); font-size: .9375rem; border-top: 1px solid var(--rule); }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }
+  }
+</style>

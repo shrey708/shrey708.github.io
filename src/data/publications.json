@@ -1,0 +1,31 @@
+[
+  {
+    "title": "Physics-Informed Neural Network Framework for Mechanics-Based Remaining Useful Life Prediction of Polyethylene Pipelines",
+    "authors": "E. Rodriguez, S. Upadhyay, E. Lever, E. López Droguett",
+    "venue": "Reliability Engineering & System Safety",
+    "status": "Accepted",
+    "href": "https://dx.doi.org/10.2139/ssrn.7287451",
+    "summary": "A neural network that embeds an engineering lifetime model in its loss, so predictions of pipe fracture risk stay physically admissible."
+  },
+  {
+    "title": "Quantum-Enabled Vehicle Routing with Integrated Phased Alert Dispatch for Wildland-Urban Interface Evacuation",
+    "authors": "S. Upadhyay, E. Rodríguez, E. López Droguett",
+    "venue": "IEEE World Forum on Public Safety Technology",
+    "status": "Under review",
+    "summary": "Evacuation routing posed as a vehicle routing problem and paired with phased emergency alerts. Pilot results compare against a classical Clarke-Wright heuristic."
+  },
+  {
+    "title": "Unraveling the Effect of COVID-19 on the Selection of Optimal Portfolio Using Hybrid Quantum-Classical Algorithms",
+    "authors": "S. Upadhyay, V. Dhande, I. N. H. Mankodi, R. Bhattacharjee, A. Mishra, A. Banerjee, R. Venkatraman",
+    "venue": "IEEE Quantum Computing & Engineering, 2022",
+    "status": "Published",
+    "href": "https://doi.org/10.1109/QCE53715.2022.00154",
+    "summary": "Portfolio selection before, during and after the pandemic with variational quantum algorithms, compared against classical methods."
+  },
+  {
+    "title": "Tackling Chaotic Noise in Continuous-Variable Distributed Quantum Network",
+    "venue": "Optica, 2025",
+    "status": "Accepted",
+    "summary": "Noise handling in a continuous-variable quantum network. This was my MS project at UCLA."
+  }
+]

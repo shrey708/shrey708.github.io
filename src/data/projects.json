@@ -1,0 +1,47 @@
+[
+  {
+    "name": "Fully Connected CNNs in FMCW LiDAR ADAS Perception",
+    "short": "LiDAR perception",
+    "context": "UCLA Mobility Lab, 2024",
+    "tracks": [
+      "ml"
+    ],
+    "summary": "Worked with Sandia National Labs on FMCW sensing for driver assistance. Wrote C++ fallback protocols for LiDAR faults and a Bayesian-MDP planner for uncertainty-aware motion planning in CARLA.",
+    "place": "UCLA Mobility Lab",
+    "year": "2024"
+  },
+  {
+    "name": "GPU-Accelerated Circuit Optimization",
+    "short": "Circuit optimization",
+    "context": "BlueQubit, 2024",
+    "tracks": [
+      "quantum"
+    ],
+    "summary": "Represented quantum circuits as graphs and wrote optimization passes that reduce depth and gate count, validated on GPU simulators.",
+    "place": "BlueQubit",
+    "year": "2024"
+  },
+  {
+    "name": "Quantum Photonics Simulation",
+    "short": "Photonics simulation",
+    "context": "UCLA with TU Denmark, 2024",
+    "tracks": [
+      "quantum"
+    ],
+    "summary": "Simulated a fault-tolerant four-probe continuous-variable network at over 78% state-transmission fidelity in Cirq and Strawberry Fields.",
+    "place": "UCLA with TU Denmark",
+    "year": "2024"
+  },
+  {
+    "name": "Quantum Portfolio Management",
+    "short": "Quantum portfolio",
+    "context": "IEEE QCE, 2022",
+    "tracks": [
+      "quantum",
+      "quant"
+    ],
+    "summary": "Portfolio weighting with a Variational Quantum Eigensolver and sector-specific constraints. Ranked in the top three teams.",
+    "place": "IEEE QCE",
+    "year": "2022"
+  }
+]
