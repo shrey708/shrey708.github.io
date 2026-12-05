@@ -27,14 +27,29 @@
   "education": [
     {
       "school": "University of California, Los Angeles",
+      "short": "UCLA",
       "degree": "MS, Quantum Science and Technology",
-      "dates": "2023 to 2024",
-      "note": "Teaching Assistant, AI and Machine Learning"
+      "place": "Los Angeles, California",
+      "years": "2023 to 2024",
+      "dates": "Sept 2023 to Sept 2024",
+      "notes": [
+        "Teaching Assistant, AI and Machine Learning."
+      ],
+      "project": {
+        "label": "MS project: Tackling Chaotic Noise in Continuous-Variable Distributed Quantum Networks",
+        "href": "https://github.com/shrey708/Tackling-Chaotic-Noise-in-CV-Distributed-Quantum-Network"
+      },
+      "coursework": "Quantum Mechanics, Quantum Informatics, Quantum Algorithms, Statistical Mechanics, Solid-State Physics, Information Theory, Dynamical Systems, Machine Learning"
     },
     {
       "school": "Pandit Deendayal Energy University",
+      "short": "PDEU",
       "degree": "BS (Hons.), Physics",
-      "dates": "2019 to 2023"
+      "place": "Gujarat, India",
+      "years": "2019 to 2023",
+      "dates": "July 2019 to June 2023",
+      "notes": [],
+      "coursework": "Probability Theory, Stochastic Processes, Statistical Modeling, Time Series Analysis, Dynamical Systems"
     }
   ],
   "skills": [

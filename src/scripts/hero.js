@@ -36,6 +36,13 @@ function init() {
   const live = $('[data-live]');
   const steps = [...root.querySelectorAll('[data-step]')];
   const staticStatus = status.textContent;
+  // The headline and the sentence under it, as one box.
+  const headline = root.querySelector('.intro h1');
+  const tagline = root.querySelector('.intro .tagline');
+  const textBox = { getBoundingClientRect() {
+    const a = headline.getBoundingClientRect(), b = tagline.getBoundingClientRect();
+    return { left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top: a.top, bottom: b.bottom };
+  } };
 
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
@@ -44,7 +51,8 @@ function init() {
   const heat = document.createElement('canvas');
   const hctx = heat.getContext('2d');
   if (!ctx || !hctx) return;
-  root.prepend(canvas);
+  canvas.className = 'landscape';
+  document.body.prepend(canvas);
   root.classList.add('live');
   live.hidden = false;
 
@@ -57,7 +65,7 @@ function init() {
   let W = 0, H = 0, ar = 1, img = null, pal = null;
   let wells = null, from = null, to = null;
   let hill = null, hillTarget = null;
-  let phase = 0, t = 0, playing = true, visible = true, last = 0;
+  let phase = 0, t = 0, playing = true, visible = true, last = 0, lastW = 0;
   let afterNN = 0, afterQ = 0;
 
   // ---- colours come from the page's tokens ----
@@ -70,7 +78,8 @@ function init() {
 
   // Keep the valleys clear of the headline: to the right on wide screens,
   // in the lower part on narrow ones.
-  const box = () => (ar > 1.25 ? { x0: 0.46, x1: 0.95, y0: 0.14, y1: 0.8 } : { x0: 0.14, x1: 0.86, y0: 0.36, y1: 0.9 });
+  // The valleys may sit anywhere on screen, including under the headline.
+  const box = () => (ar > 1.25 ? { x0: 0.07, x1: 0.95, y0: 0.12, y1: 0.88 } : { x0: 0.12, x1: 0.88, y0: 0.12, y1: 0.9 });
   const scale = () => (ar > 1.25 ? 1 : 0.5);
   const fresh = () => makeWells((Math.random() * 2 ** 31) | 0, ar, box(), ar > 1.25 ? 6 : 5, scale());
 
@@ -86,7 +95,10 @@ function init() {
     heat.width = W < 700 ? 72 : 128;
     heat.height = Math.max(24, Math.round(heat.width / newAr));
     img = hctx.createImageData(heat.width, heat.height);
-    if (!wells || Math.abs(newAr - ar) > 0.02) {
+    // Phones change height as the address bar shows and hides, so only a
+    // change of width starts a new landscape.
+    if (!wells || W !== lastW) {
+      lastW = W;
       ar = newAr;
       wells = fresh();
       from = to = wells;
@@ -129,7 +141,7 @@ function init() {
       caption.textContent = 'Quantum tunnelling, drawn as a cartoon: a searcher stuck in a shallow valley can pass through a narrow ridge into a deeper one nearby.';
     } else {
       afterQ = share();
-      caption.textContent = fine ? 'Move your cursor across the landscape to raise a hill and watch the searchers reroute.' : 'Touch the landscape to raise a hill and watch the searchers reroute.';
+      caption.textContent = fine ? 'Move your cursor anywhere on the page to raise a hill and watch the searchers reroute.' : 'Touch the landscape to raise a hill and watch the searchers reroute.';
       status.textContent =
         `Descent alone put ${afterNN}% of the searchers in the deepest valley. ` +
         (afterQ > afterNN ? `With tunnelling it reached ${afterQ}%.` : `Tunnelling did not add to that on this landscape.`);
@@ -215,21 +227,26 @@ function init() {
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(heat, 0, 0, W, H);
 
-    // 2. The searchers, each with a short trail.
+    // 2. The searchers, each with a short trail. Behind the headline they are
+    //    dimmed so they never compete with the text.
     const X = (x) => (x / ar) * W, Y = (y) => y * H;
+    const t0 = textBox.getBoundingClientRect();
+    const pad = 14;
+    const behind = (x, y) => x > t0.left - pad && x < t0.right + pad && y > t0.top - pad && y < t0.bottom + pad;
     ctx.lineCap = 'round';
     for (const p of P) {
+      const dim = behind(X(p.x), Y(p.y)) ? 0.3 : 1;
       const h = p.hist;
       if (h.length >= 4) {
         ctx.strokeStyle = p.hop ? pal.quantum : pal.ink;
-        ctx.globalAlpha = p.hop ? 0.9 : 0.28;
+        ctx.globalAlpha = (p.hop ? 0.9 : 0.28) * dim;
         ctx.lineWidth = p.hop ? 2 : 1.2;
         ctx.beginPath();
         ctx.moveTo(X(h[0]), Y(h[1]));
         for (let k = 2; k < h.length; k += 2) ctx.lineTo(X(h[k]), Y(h[k + 1]));
         ctx.stroke();
       }
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = dim;
       ctx.fillStyle = p.hop ? pal.quantum : pal.ink;
       ctx.beginPath();
       ctx.arc(X(p.x), Y(p.y), p.hop ? 3.2 : 1.9, 0, 6.283);
@@ -240,7 +257,7 @@ function init() {
   function loop(now) {
     const dt = Math.min(50, now - last);
     last = now;
-    if (playing && visible && !document.hidden && W) {
+    if (playing && visible && !document.hidden && W && fade > 0.01) {
       t += dt;
       if (t >= MS[ORDER[phase]]) setPhase((phase + 1) % ORDER.length);
       step(dt);
@@ -250,22 +267,31 @@ function init() {
   }
 
   // ---- input ----
-  const point = (e) => {
-    const r = canvas.getBoundingClientRect();
-    return { x: clamp((e.clientX - r.left) / r.width) * ar, y: clamp((e.clientY - r.top) / r.height) };
+  const point = (e) => ({ x: clamp(e.clientX / W) * ar, y: clamp(e.clientY / H) });
+  const interactive = (el) => el && el.closest && el.closest('a, button, input, select, textarea, label');
+  window.addEventListener('pointermove', (e) => {
+    if (fade < 0.2) return;
+    if (e.pointerType === 'mouse') hillTarget = point(e);
+  }, { passive: true });
+  // On touch screens, only a touch on the opening screen raises a hill, so
+  // scrolling the rest of the page does not.
+  root.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' && !interactive(e.target)) hillTarget = point(e); });
+  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, (e) => { if (e.pointerType !== 'mouse') hillTarget = null; });
+  document.documentElement.addEventListener('pointerleave', () => (hillTarget = null));
+
+  // ---- fade out as the visitor scrolls past the opening screen ----
+  let fade = 1;
+  const onScroll = () => {
+    fade = clamp(1 - window.scrollY / (window.innerHeight * 0.9));
+    canvas.style.opacity = fade.toFixed(3);
   };
-  root.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'mouse' || e.pressure > 0) hillTarget = point(e);
-  });
-  root.addEventListener('pointerdown', (e) => (hillTarget = point(e)));
-  for (const type of ['pointerleave', 'pointercancel']) root.addEventListener(type, () => (hillTarget = null));
-  root.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') hillTarget = null; });
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
 
   pause.addEventListener('click', () => {
     playing = !playing;
     pause.textContent = playing ? 'Pause' : 'Play';
   });
-  if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => (visible = en.isIntersecting)).observe(root);
   window.addEventListener('resize', resize);
 
   readPalette();

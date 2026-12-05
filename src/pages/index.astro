@@ -58,6 +58,7 @@ for (let y = 2021; y * 12 < T1; y++) years.push(y);
         <a class="home" href="#top">{site.name}</a>
         <a href="#about">About</a>
         <a href="#experience">Experience</a>
+        <a href="#education">Education</a>
         <a href="#publications">Publications</a>
         <a href="#projects">Projects</a>
         <a href="#contact">Contact</a>
@@ -79,6 +80,9 @@ for (let y = 2021; y * 12 < T1; y++) years.push(y);
               {site.resume.ready && <a class="btn primary" href={`${base}/${site.resume.file}`} download>Download resume</a>}
               <a class={site.resume.ready ? 'btn' : 'btn primary'} href={`mailto:${site.email}`}>Email me</a>
             </p>
+            <p class="line explain-wrap">
+              <a class="pop" href="#quantum" data-explain aria-controls="quantum" aria-expanded="false"><span class="ket" aria-hidden="true">|ψ⟩</span> How does quantum tackle optimization?</a>
+            </p>
           </div>
           <div class="hud line">
             <div data-live hidden>
@@ -96,21 +100,42 @@ for (let y = 2021; y * 12 < T1; y++) years.push(y);
         </div>
       </section>
 
+      <section id="quantum" class="explainer" aria-labelledby="h-quantum" data-explainer>
+        <div class="explainer-head">
+          <h2 id="h-quantum">How quantum computers approach optimization</h2>
+          <button type="button" class="close" data-explain-close hidden>Close</button>
+        </div>
+        <p class="lede">The short version: rewrite the problem as an energy landscape, let a quantum system search it, and check the answer against the best classical tools. Here is what each step means.</p>
+        <ol class="qsteps">
+          <li>
+            <p class="formula" aria-hidden="true">min x<sup>T</sup>Qx, x ∈ {'{'}0,1{'}'}<sup>n</sup></p>
+            <h3>Write the problem as a landscape</h3>
+            <p>Routing, scheduling and portfolio selection can all be rewritten as a list of yes-or-no decisions with a cost for every pair of them. This form is called a QUBO. Every possible set of decisions has an energy, and the best answer is the lowest one: the deepest valley in the landscape above.</p>
+          </li>
+          <li>
+            <p class="formula" aria-hidden="true">H = Σ h<sub>i</sub>Z<sub>i</sub> + Σ J<sub>ij</sub>Z<sub>i</sub>Z<sub>j</sub></p>
+            <h3>Map each decision to a qubit</h3>
+            <p>Each decision becomes a qubit and each pairwise cost becomes an interaction between two qubits. An annealer, such as D-Wave's, slowly morphs a simple starting landscape into the problem's own. A gate-based machine, such as IBM's or IonQ's, runs a circuit like QAOA whose settings a classical optimizer tunes.</p>
+          </li>
+          <li>
+            <p class="formula" aria-hidden="true">|ψ⟩ = Σ α<sub>x</sub>|x⟩</p>
+            <h3>Let quantum effects shape the search</h3>
+            <p>The quantum state carries weight across many candidate answers at once, and interference shifts that weight toward good ones. During annealing it can also tunnel through tall, narrow ridges that trap a classical search. Each run ends in a measurement that returns one answer, so the machine is sampled many times.</p>
+          </li>
+          <li>
+            <p class="formula" aria-hidden="true">quantum vs Gurobi, CPLEX, heuristics</p>
+            <h3>Benchmark it honestly</h3>
+            <p>Today's machines are small and noisy, and no general quantum speedup for optimization has been shown. On most real problems, strong classical solvers still win. That is why I treat quantum as one component: deep learning proposes, classical solvers finish, and quantum takes the sub-problems where it can be tested fairly against those baselines.</p>
+          </li>
+        </ol>
+      </section>
+
       <section id="about" aria-labelledby="h-about">
         <h2 id="h-about" class="sr">About</h2>
         <p class="statement" data-statement>{site.statement}</p>
-        <div class="split">
-          <div class="prose">
-            {site.about.map((p) => <p>{p}</p>)}
-          </div>
-          <div class="facts">
-            <h3>Education</h3>
-            <ul class="plain">
-              {site.education.map((e) => <li><strong>{e.degree}</strong><br />{e.school}, {e.dates}{e.note && <><br /><span class="meta">{e.note}</span></>}</li>)}
-            </ul>
-            <h3>Patents</h3>
-            <p>{site.patents}</p>
-          </div>
+        <div class="prose">
+          {site.about.map((p) => <p>{p}</p>)}
+          <p class="patents">{site.patents}</p>
         </div>
         <dl class="skills">
           {site.skills.map((k) => <div><dt>{k.group}</dt><dd>{k.items}</dd></div>)}
@@ -155,6 +180,27 @@ for (let y = 2021; y * 12 < T1; y++) years.push(y);
                 <h3>{e.title}, {e.org} {flag(e) && <mark>confirm</mark>}</h3>
                 <ul class="points">{e.points.map((pt) => <li>{pt}</li>)}</ul>
                 <ul class="tags">{e.tracks.map((t, i) => <li class={t} style={`--i:${i};--len:${site.notation[t].length}`}><span class="sr">{site.tracks[t]}</span><span class="nt" aria-hidden="true">{site.notation[t]}</span></li>)}</ul>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section id="education" aria-labelledby="h-edu">
+        <h2 id="h-edu">Education</h2>
+        <ol class="work">
+          {site.education.map((e) => (
+            <li class="project">
+              <p class="year">{e.short}</p>
+              <div class="what">
+                <h3>{e.degree}</h3>
+                <p class="meta">{e.school}</p>
+                <p class="meta">{e.place}, {e.dates}</p>
+              </div>
+              <div class="how">
+                {e.notes.map((n) => <p>{n}</p>)}
+                {e.project && <p><a href={e.project.href}>{e.project.label}</a></p>}
+                <p class="coursework"><span>Coursework</span> {e.coursework}</p>
               </div>
             </li>
           ))}
@@ -280,14 +326,17 @@ for (let y = 2021; y * 12 < T1; y++) years.push(y);
       radial-gradient(30rem 24rem at 60% 72%, var(--splash-2), transparent 64%),
       radial-gradient(36rem 28rem at 92% 80%, var(--splash-3), transparent 66%),
       var(--paper); }
-  .hero.live { background: var(--paper); }
-  .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; display: block; }
-  .scrim { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, var(--paper) 0%, var(--paper) 30%, transparent 62%); }
+  .hero.live { background: transparent; }
+  /* The landscape is fixed behind the whole page and fades out as you scroll. */
+  .landscape { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100lvh; z-index: -1; display: block; pointer-events: none; }
+  /* A soft pool of shade behind the headline keeps the text readable while the landscape runs underneath it. */
+  .scrim { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(42rem 30rem at 18% 34%, color-mix(in oklab, var(--paper) 72%, transparent), transparent 72%); }
   .hero-inner { position: relative; min-height: min(calc(100svh - 3.5rem), 58rem); display: grid; gap: 2rem; align-content: space-between; padding-top: 3rem; padding-bottom: 1.5rem; }
   @media (min-width: 60rem) {
-    .scrim { background: linear-gradient(90deg, var(--paper) 0%, var(--paper) 26%, transparent 58%); }
     .hero-inner { padding-top: 4.5rem; }
   }
+  .hero h1, .hero .tagline { text-shadow: 0 1px 18px var(--paper), 0 0 2px var(--paper); }
   h1 { font-size: clamp(2.4rem, 5.2vw, 4.25rem); font-weight: 800; line-height: 1.03; letter-spacing: -.02em; margin: 0 0 1.5rem; }
   h1 .line { display: block; }
   .tagline { font-size: 1.25rem; color: var(--ink); max-width: 32ch; }
@@ -309,7 +358,7 @@ for (let y = 2021; y * 12 < T1; y++) years.push(y);
   .enter .hero .hud { animation-delay: .55s; }
 
   /* The panel that narrates the landscape. */
-  .hud { background: var(--paper-2); border-radius: .75rem; padding: 1rem 1.15rem; display: grid; gap: .6rem; max-width: 36rem; }
+  .hud { background: color-mix(in oklab, var(--paper-2) 88%, transparent); backdrop-filter: blur(6px); border-radius: .75rem; padding: 1rem 1.15rem; display: grid; gap: .6rem; max-width: 36rem; }
   @media (min-width: 60rem) { .hud { justify-self: start; } }
   .hud small { font-size: .8125rem; line-height: 1.45; }
   button { font: 500 .9375rem var(--font-body); padding: .4rem .85rem; background: var(--paper-2); color: var(--ink); border: 1px solid var(--rule); border-radius: 999px; cursor: pointer; transition: transform .15s ease-out, background-color .15s ease-out, border-color .15s ease-out, color .15s ease-out; }
@@ -325,6 +374,38 @@ for (let y = 2021; y * 12 < T1; y++) years.push(y);
   .caption { flex: 1; min-height: 4.8em; }
   .status { color: var(--ink-2); font-size: .9375rem; }
   .hero.live .status { min-height: 3.2em; }
+
+  /* The pop button that opens the quantum explainer. */
+  .explain-wrap { margin-top: 1.4rem; }
+  .pop { position: relative; display: inline-flex; align-items: center; gap: .6rem; padding: .65rem 1.1rem .65rem .8rem; border-radius: 999px; color: var(--quantum); font-weight: 600;
+    background: color-mix(in oklab, var(--paper) 70%, transparent); border: 1.5px solid var(--quantum); transition: transform .2s var(--ease), background-color .2s ease-out, color .2s ease-out; }
+  .pop .ket { font: 600 1rem var(--font-mono); }
+  .pop::after { content: ""; position: absolute; inset: -1.5px; border-radius: inherit; border: 1.5px solid var(--quantum); pointer-events: none; opacity: 0; }
+  .enter .pop::after { animation: ping 2.6s var(--ease) 1.4s infinite; }
+  @keyframes ping { 0% { opacity: .8; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.18, 1.5); } }
+  .pop:hover { background: var(--quantum); color: var(--on-color); transform: translateY(-2px); }
+  .pop[aria-expanded="true"] { background: var(--quantum); color: var(--on-color); }
+  .pop[aria-expanded="true"]::after { animation: none; }
+
+  /* Quantum explainer */
+  .explainer { scroll-margin-top: 4rem; }
+  @keyframes open { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+  .explainer.opening { animation: open .5s var(--ease) both; }
+  .explainer-head { display: flex; gap: 1rem; align-items: baseline; justify-content: space-between; }
+  .explainer-head h2 { margin-bottom: 1rem; }
+  .lede { font-size: 1.2rem; max-width: 52ch; color: var(--ink); margin-bottom: 2.5rem; }
+  .qsteps { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr)); counter-reset: q; }
+  .qsteps li { counter-increment: q; background: var(--paper-2); border-radius: .75rem; padding: 1.4rem; display: grid; align-content: start; gap: .6rem; }
+  .qsteps li::before { content: "0" counter(q); font: 800 1.6rem var(--font-display); color: var(--paper-3); }
+  .qsteps .formula { font: 500 .9375rem/1.5 var(--font-mono); color: var(--quantum); min-height: 1.5em; }
+  .qsteps h3 { font-size: 1.15rem; }
+  .qsteps p:not(.formula) { color: var(--ink-2); font-size: .9875rem; }
+  .qsteps li:first-child .formula { color: var(--learn); }
+  .qsteps li:last-child .formula { color: var(--quant); }
+
+  .coursework { margin-top: .8rem; color: var(--ink-2); font-size: .9375rem; }
+  .coursework span { font: 500 .8125rem var(--font-mono); color: var(--ink); margin-right: .4rem; }
+  .patents { color: var(--ink-2); }
 
   /* About */
   .statement { font: 600 clamp(1.6rem, 3.6vw, 2.75rem)/1.2 var(--font-display); max-width: 24ch; margin-bottom: 3.5rem; }

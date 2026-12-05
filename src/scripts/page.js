@@ -102,3 +102,42 @@ if (!reduced && 'IntersectionObserver' in window) {
 } else {
   for (const l of labels) l.classList.add('seen');
 }
+
+// 6. The quantum explainer. Without JavaScript it is an ordinary section and
+//    the button is a link to it. With JavaScript it starts closed, the button
+//    opens it and scrolls to it, and Close puts it away again.
+const explainer = document.querySelector('[data-explainer]');
+const openers = [...document.querySelectorAll('[data-explain]')];
+const closer = document.querySelector('[data-explain-close]');
+if (explainer && openers.length) {
+  explainer.hidden = true;
+  closer.hidden = false;
+  const set = (open) => {
+    explainer.hidden = !open;
+    for (const o of openers) o.setAttribute('aria-expanded', String(open));
+  };
+  for (const o of openers) {
+    o.addEventListener('click', (e) => {
+      e.preventDefault();
+      const open = explainer.hidden;
+      set(open);
+      if (open) {
+        if (!reduced) {
+          explainer.classList.remove('opening');
+          void explainer.offsetWidth;
+          explainer.classList.add('opening');
+        }
+        explainer.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+        explainer.querySelector('h2').setAttribute('tabindex', '-1');
+        explainer.querySelector('h2').focus({ preventScroll: true });
+      }
+    });
+  }
+  closer.addEventListener('click', () => {
+    set(false);
+    openers[0].focus({ preventScroll: true });
+    document.getElementById('top').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+  });
+  // A visitor arriving on a link to #quantum sees it open.
+  if (location.hash === '#quantum') set(true);
+}

@@ -29,7 +29,7 @@ To enable the resume button, put the PDF in `public/resume.pdf` and set
 
 ## The hero
 
-A general optimization problem fills the opening screen: a landscape of
+A general optimization problem fills the whole page behind the content and fades out as you scroll past the opening screen: a landscape of
 valleys where lower is better and one valley is the deepest. It plays on its
 own in four beats and then loops with a new landscape:
 
@@ -38,8 +38,12 @@ own in four beats and then loops with a new landscape:
 3. Quantum tunnelling: stuck searchers may pass through a narrow ridge.
 4. Result: the share that reached the deepest valley, before and after.
 
-The cursor (or a touch) raises a hill wherever it goes, and the searchers
-reroute around it.
+The cursor (anywhere on the page) or a touch on the opening screen raises a
+hill, and the searchers reroute around it. Searchers passing behind the
+headline are dimmed so the text stays readable.
+
+A button under the headline opens a short section on how quantum computers
+approach optimization, including where classical solvers still win.
 
 What is real and what is illustration, as the page itself says:
 
