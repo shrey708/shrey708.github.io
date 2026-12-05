@@ -110,13 +110,15 @@
   .hero.live .status { min-height: 3.2em; }
 
   /* The button that leads to the optimization page: solid, still, no pulsing. */
-  .explain-wrap { margin-top: 1.4rem; }
-  .pop { position: relative; display: inline-flex; align-items: center; gap: .6rem; padding: .8rem 1.25rem .8rem 1rem; border-radius: 999px;
-    background: var(--quantum); color: var(--on-color); font-weight: 700; border: 0;
-    box-shadow: 0 6px 20px -10px color-mix(in oklab, var(--quantum) 60%, transparent);
-    transition: transform .2s var(--ease), box-shadow .2s ease-out; }
-  .pop .ket { font: 700 1.05rem var(--font-mono); }
-  .pop:hover { transform: translateY(-1px); box-shadow: 0 8px 24px -10px color-mix(in oklab, var(--quantum) 75%, transparent); }
+  .explain-wrap { margin-top: 2rem; }
+  .pop { position: relative; display: inline-flex; align-items: center; gap: .6rem; padding: .75rem 1.2rem .75rem 1rem; border-radius: 999px;
+    color: var(--quantum); font-weight: 600;
+    background: color-mix(in oklab, color-mix(in oklab, var(--quantum) 16%, var(--paper)) 88%, transparent);
+    border: 1px solid color-mix(in oklab, var(--quantum) 40%, transparent);
+    backdrop-filter: blur(8px);
+    transition: transform .2s var(--ease), background-color .2s ease-out, border-color .2s ease-out; }
+  .pop .ket { font: 600 1.05rem var(--font-mono); }
+  .pop:hover { transform: translateY(-1px); border-color: var(--quantum); background: color-mix(in oklab, color-mix(in oklab, var(--quantum) 24%, var(--paper)) 85%, transparent); }
 
   .coursework { margin-top: .8rem; color: var(--ink-2); font-size: .9375rem; }
   .coursework span { font: 500 .8125rem var(--font-mono); color: var(--ink); margin-right: .4rem; }

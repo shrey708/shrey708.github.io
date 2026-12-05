@@ -66,10 +66,11 @@ for (let y = 2021; y * 12 < T1; y++) years.push(y);
               <span class="line">systems.</span>
             </h1>
             <p class="tagline line">{site.tagline}</p>
-            <p class="actions line">
-              {site.resume.ready && <a class="btn primary" href={`${base}/${site.resume.file}`} download>Download resume</a>}
-              <a class={site.resume.ready ? 'btn' : 'btn primary'} href={`mailto:${site.email}`}>Email me</a>
-            </p>
+            {site.resume.ready && (
+              <p class="actions line">
+                <a class="btn primary" href={`${base}/${site.resume.file}`} download>Download resume</a>
+              </p>
+            )}
             <p class="line explain-wrap">
               <a class="pop" href={`${base}/optimization/`}><span class="ket" aria-hidden="true">|ψ⟩</span> How does quantum tackle optimization? <span aria-hidden="true">→</span></a>
             </p>
