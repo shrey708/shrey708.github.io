@@ -215,6 +215,7 @@ export function createLandscape(canvas, opts = {}) {
     dirty = false;
   }
 
+  // dimRect: one box, or a list of boxes, where searchers are drawn faintly.
   function draw(dimRect) {
     const hk = hill ? `${hill.x.toFixed(4)},${hill.y.toFixed(4)},${hill.a.toFixed(3)}` : '';
     if (dirty || hk !== lastHill) { lastHill = hk; paintHeat(); }
@@ -224,9 +225,8 @@ export function createLandscape(canvas, opts = {}) {
 
     const X = (x) => (x / ar) * W, Y = (y) => y * H;
     const pad = 14;
-    const behind = dimRect
-      ? (x, y) => x > dimRect.left - pad && x < dimRect.right + pad && y > dimRect.top - pad && y < dimRect.bottom + pad
-      : () => false;
+    const rects = dimRect ? [].concat(dimRect) : [];
+    const behind = (x, y) => rects.some((r) => x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad);
     ctx.lineCap = 'round';
     for (const p of P) {
       const dim = behind(X(p.x), Y(p.y)) ? 0.3 : 1;

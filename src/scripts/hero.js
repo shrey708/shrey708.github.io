@@ -31,6 +31,7 @@ function init() {
   pause.hidden = false;
   const headline = root.querySelector('.intro h1');
   const tagline = root.querySelector('.intro .tagline');
+  const link = root.querySelector('.pop');
   const textRect = () => {
     const a = headline.getBoundingClientRect(), b = tagline.getBoundingClientRect();
     return { left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top: a.top, bottom: b.bottom };
@@ -50,7 +51,7 @@ function init() {
         scape.setPhase(ORDER[phase]);
       }
       scape.step(dt, t / MS[ORDER[phase]]);
-      scape.draw(textRect());
+      scape.draw(link ? [textRect(), link.getBoundingClientRect()] : textRect());
     }
     requestAnimationFrame(loop);
   }

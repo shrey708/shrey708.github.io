@@ -109,16 +109,19 @@
   .status { color: var(--ink-2); font-size: .9375rem; }
   .hero.live .status { min-height: 3.2em; }
 
-  /* The speech bubble in the corner of the opening screen that leads to the
-     optimization page. Its squared-off corner points at the landscape. */
-  .pop { position: absolute; right: 1.25rem; bottom: 1.25rem; z-index: 2; max-width: 15.5rem; padding: .75rem 1rem;
-    border-radius: 1rem 1rem .3rem 1rem; color: var(--ink); font-size: .9375rem; font-weight: 500; line-height: 1.4;
-    background: color-mix(in oklab, color-mix(in oklab, var(--quantum) 16%, var(--paper)) 88%, transparent);
-    border: 1px solid color-mix(in oklab, var(--quantum) 45%, transparent);
-    backdrop-filter: blur(8px);
-    transition: transform .2s var(--ease), border-color .2s ease-out, background-color .2s ease-out; }
-  .pop .ket { font: 600 1rem var(--font-mono); color: var(--quantum); margin-right: .25rem; }
-  .pop:hover { transform: translateY(-2px); border-color: var(--quantum); background: color-mix(in oklab, color-mix(in oklab, var(--quantum) 24%, var(--paper)) 90%, transparent); }
+  /* The link to the optimization page: bare text in the bottom-right corner of
+     the opening screen, with a thin blue underline that thickens on hover. A
+     soft dark halo keeps it readable over the landscape. */
+  .pop { position: absolute; right: 1.25rem; bottom: 1.5rem; z-index: 2; color: var(--ink); font-size: .9375rem; font-weight: 500;
+    padding-bottom: .3rem; text-shadow: 0 0 18px var(--paper), 0 0 8px var(--paper), 0 0 2px var(--paper);
+    background: linear-gradient(var(--quantum), var(--quantum)) 0 100% / 100% 1px no-repeat;
+    transition: background-size .25s var(--ease); }
+  .pop::before { content: ""; position: absolute; inset: -1.4rem -1.8rem; z-index: -1; pointer-events: none;
+    background: radial-gradient(closest-side, color-mix(in oklab, var(--paper) 88%, transparent), color-mix(in oklab, var(--paper) 55%, transparent) 60%, transparent); }
+  .pop .ket { font: 600 1rem var(--font-mono); color: var(--quantum); margin-right: .3rem; }
+  .pop .arrow { display: inline-block; margin-left: .2rem; color: var(--quantum); transition: transform .25s var(--ease); }
+  .pop:hover { background-size: 100% 3px; }
+  .pop:hover .arrow { transform: translate(2px, -2px); }
   .enter .hero .pop { animation: rise .7s var(--ease) .6s both; }
   @media (min-width: 60rem) { .pop { right: 2rem; bottom: 2rem; } }
 
