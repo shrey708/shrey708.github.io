@@ -159,6 +159,7 @@ for (let y = 2021; y * 12 < T1; y++) years.push(y);
 
       <section id="publications" aria-labelledby="h-pub">
         <h2 id="h-pub">Four papers</h2>
+        <p class="scholar"><a href={site.links.find((l) => l.label === 'Google Scholar').href} rel="me">All papers and citations on Google Scholar <span aria-hidden="true">↗</span></a></p>
         <ol class="list">
           {publications.map((p) => (
             <li class="card">

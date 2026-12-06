@@ -319,3 +319,5 @@
     nav a { flex: none; white-space: nowrap; }
     nav .home { margin-right: .4rem; }
   }
+
+  .scholar { margin: -1.25rem 0 1.75rem; color: var(--ink-2); }
