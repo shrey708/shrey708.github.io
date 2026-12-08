@@ -37,8 +37,10 @@ and the cursor raises a hill they reroute around. A small button in the corner
 pauses it. Searchers behind the headline are dimmed so the text stays readable.
 
 The landscape is drawn by `src/scripts/landscape-engine.js`, shared with the
-optimization page. It caches the valley field and, when only the cursor moves,
-repaints just the patch around the hill.
+optimization page. It is computed on the graphics card (WebGL 2) at the
+screen's full resolution, one evaluation per device pixel, and steps its
+resolution down only if a device cannot hold a smooth frame rate. Browsers
+without WebGL 2 get a lower-resolution CPU fallback.
 
 ## Optimization page
 

@@ -62,7 +62,8 @@
       var(--paper); }
   .hero.live { background: transparent; }
   /* The landscape is fixed behind the whole page and fades out as you scroll. */
-  .landscape { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100lvh; z-index: -1; display: block; pointer-events: none; }
+  .landscape { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; }
+  .landscape canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   /* A soft pool of shade behind the headline keeps the text readable while the landscape runs underneath it. */
   .scrim { position: absolute; inset: 0; z-index: -1; pointer-events: none;
     background: radial-gradient(42rem 30rem at 18% 34%, color-mix(in oklab, var(--paper) 72%, transparent), transparent 72%); }

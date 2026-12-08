@@ -7,33 +7,124 @@
 //     through a narrow ridge to a deeper one. That jump is an illustration of
 //     tunnelling: a simple rule, nothing quantum runs or is simulated.
 // The visitor's cursor raises a hill that the searchers reroute around.
-import { makeWells, height, descend, basin, blend } from '../lib/landscape.js';
+//
+// Rendering: the landscape is computed on the graphics card (WebGL 2) at the
+// screen's full resolution, one evaluation per device pixel, so it stays
+// sharp on high-density displays. Without WebGL 2 it falls back to a
+// lower-resolution picture computed on the CPU and scaled up. The searchers
+// are drawn on a second canvas on top.
+import { makeWells, descend, basin, blend } from '../lib/landscape.js';
 
 const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const hex = (s) => { const n = parseInt(s.trim().slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const MAX_WELLS = 8;
 
-export function createLandscape(canvas, opts = {}) {
+const VERT = `#version 300 es
+in vec2 aPos;
+void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
+
+// The same height and colour rules as the CPU path below, per pixel.
+const FRAG = `#version 300 es
+precision highp float;
+uniform vec2 uRes;
+uniform float uAr;
+uniform vec4 uW[${MAX_WELLS}];
+uniform int uN;
+uniform vec4 uHill;
+uniform vec3 uS1, uS2, uS3, uP;
+out vec4 outColor;
+float heightAt(vec2 p) {
+  float f = 0.0;
+  for (int i = 0; i < ${MAX_WELLS}; i++) {
+    if (i >= uN) break;
+    vec4 w = uW[i];
+    vec2 d = p - w.xy;
+    f -= w.z * exp(-dot(d, d) / (2.0 * w.w * w.w));
+  }
+  if (uHill.z > 0.0) {
+    vec2 d = p - uHill.xy;
+    f += uHill.z * exp(-dot(d, d) / (2.0 * uHill.w * uHill.w));
+  }
+  return f;
+}
+void main() {
+  vec2 uv = gl_FragCoord.xy / uRes;
+  vec2 p = vec2(uv.x * uAr, 1.0 - uv.y);
+  float v = clamp((heightAt(p) + 1.05) / 1.6, 0.0, 1.0);
+  float u = clamp(v / 0.62, 0.0, 1.0);
+  vec3 col = u < 0.5 ? mix(uS1, uS2, u * 2.0) : mix(uS2, uS3, u * 2.0 - 1.0);
+  col = mix(col, uP, smoothstep(0.08, 0.7, v));
+  // Contour lines every 1/13 of the height range, about 1.3 device pixels
+  // wide and anti-aliased at any resolution.
+  float c = v * 13.0;
+  float dist = abs(fract(c - 0.5) - 0.5) / max(fwidth(c), 1e-5);
+  float line = v < 0.66 ? 1.0 - 0.2 * (1.0 - smoothstep(0.0, 1.3, dist)) : 1.0;
+  outColor = vec4(col * line, 1.0);
+}`;
+
+function makeGL(canvas) {
+  const gl = canvas.getContext('webgl2', { antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: true });
+  if (!gl) return null;
+  const compile = (type, src) => {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+    return sh;
+  };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'aPos');
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const u = (n) => gl.getUniformLocation(prog, n);
+  return { gl, U: { res: u('uRes'), ar: u('uAr'), w: u('uW'), n: u('uN'), hill: u('uHill'), s1: u('uS1'), s2: u('uS2'), s3: u('uS3'), p: u('uP') } };
+}
+
+// container: an element with position set. Two canvases are added inside it.
+export function createLandscape(container, opts = {}) {
+  const make = () => {
+    const c = document.createElement('canvas');
+    c.setAttribute('aria-hidden', 'true');
+    container.append(c);
+    return c;
+  };
+  const glCanvas = make();
+  const canvas = make();
   const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  let G = null;
+  try { G = makeGL(glCanvas); } catch { G = null; }
+  if (!G) glCanvas.remove();
+  // CPU fallback only.
   const heat = document.createElement('canvas');
   const hctx = heat.getContext('2d');
-  if (!ctx || !hctx) return null;
 
   const tokens = opts.tokens || document.documentElement;
   const count = opts.count || ((w) => (w < 700 ? 150 : 280));
   const TRAIL = 7;
   const g = [0, 0];
 
-  let W = 0, H = 0, ar = 1, lastW = 0, img = null, pal = null;
+  let W = 0, H = 0, ar = 1, lastW = 0, dpr = 1, img = null, pal = null;
   let wells = null, from = null, to = null;
   let hill = null, hillTarget = null, lastHill = '';
   let P = [];
   let phase = 'problem';
-  let dirty = true;        // the valleys changed: repaint everything
-  let base = null;         // cached height of the valleys alone, per pixel
-  let paintedHill = null;  // the hill as last painted, to repaint only near it
+  let dirty = true;
+  let base = null;
+  let paintedHill = null;
+  // Adaptive sharpness: start at the screen's full resolution, and step down
+  // only if this device cannot keep a smooth frame rate.
+  let glScale = 1, ema = 16, slow = 0, lastT = 0;
 
-  // Valleys spread across the whole area, balanced either side of the middle.
   const wide = () => ar > 1.25;
   const box = () => (wide() ? { x0: 0.06, x1: 0.94, y0: 0.12, y1: 0.88 } : { x0: 0.1, x1: 0.9, y0: 0.12, y1: 0.9 });
   const scale = () => (wide() ? 1 : 0.5);
@@ -43,6 +134,14 @@ export function createLandscape(canvas, opts = {}) {
     const cs = getComputedStyle(tokens);
     const v = (n) => cs.getPropertyValue(n).trim();
     pal = { ink: v('--ink'), quantum: v('--quantum'), stops: [hex(v('--splash-1')), hex(v('--splash-2')), hex(v('--splash-3'))], paper: hex(v('--paper-hex')) };
+    if (G) {
+      const { gl, U } = G;
+      const f = (c) => c.map((x) => x / 255);
+      gl.uniform3fv(U.s1, f(pal.stops[0]));
+      gl.uniform3fv(U.s2, f(pal.stops[1]));
+      gl.uniform3fv(U.s3, f(pal.stops[2]));
+      gl.uniform3fv(U.p, f(pal.paper));
+    }
     dirty = true;
   }
 
@@ -52,19 +151,23 @@ export function createLandscape(canvas, opts = {}) {
   }
 
   function resize() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    W = canvas.clientWidth;
-    H = canvas.clientHeight;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = container.clientWidth;
+    H = container.clientHeight;
     if (!W || !H) return false;
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const newAr = W / H;
-    // Higher resolution than before: about one sample per 3 to 4 pixels.
-    heat.width = Math.round(clamp(W / 4, 120, 360));
-    heat.height = Math.max(40, Math.round(heat.width / newAr));
-    img = hctx.createImageData(heat.width, heat.height);
-    base = new Float32Array(heat.width * heat.height);
+    if (G) {
+      glScale = dpr;
+      sizeGL();
+    } else {
+      heat.width = Math.round(clamp(W / 4, 120, 360));
+      heat.height = Math.max(40, Math.round(heat.width / newAr));
+      img = hctx.createImageData(heat.width, heat.height);
+      base = new Float32Array(heat.width * heat.height);
+    }
     dirty = true;
     // Phones change height as the address bar moves, so only a change of
     // width starts a new landscape.
@@ -140,7 +243,39 @@ export function createLandscape(canvas, opts = {}) {
     }
   }
 
-  // Height of the valleys alone, skipping any valley too far away to matter.
+  /* ---- GPU path ---- */
+  function sizeGL() {
+    glCanvas.width = Math.round(W * glScale);
+    glCanvas.height = Math.round(H * glScale);
+    G.gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+  }
+  function watchSpeed() {
+    const now = performance.now();
+    const dt = now - lastT;
+    lastT = now;
+    if (dt <= 0 || dt > 200) return; // paused, hidden or scrolled away
+    ema = ema * 0.9 + dt * 0.1;
+    slow = ema > 28 ? slow + 1 : Math.max(0, slow - 1);
+    if (slow > 45 && glScale > 1) {
+      glScale = Math.max(1, glScale * 0.75);
+      slow = 0;
+      sizeGL();
+      dirty = true;
+    }
+  }
+  function paintGL() {
+    const { gl, U } = G;
+    gl.uniform2f(U.res, glCanvas.width, glCanvas.height);
+    gl.uniform1f(U.ar, ar);
+    const arr = new Float32Array(MAX_WELLS * 4);
+    wells.slice(0, MAX_WELLS).forEach((w, i) => arr.set([w.x, w.y, w.a, w.s], i * 4));
+    gl.uniform4fv(U.w, arr);
+    gl.uniform1i(U.n, Math.min(MAX_WELLS, wells.length));
+    gl.uniform4f(U.hill, hill ? hill.x : 0, hill ? hill.y : 0, hill ? hill.a : 0, hill ? hill.s : 1);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  /* ---- CPU fallback: cached field, repaint only near the hill ---- */
   function valleys(x, y) {
     let f = 0;
     for (const w of wells) {
@@ -155,15 +290,12 @@ export function createLandscape(canvas, opts = {}) {
     const d2 = (x - hl.x) ** 2 + (y - hl.y) ** 2, r2 = 2 * hl.s * hl.s;
     return d2 < 6 * r2 ? hl.a * Math.exp(-d2 / r2) : 0;
   };
-
-  // Colour one pixel of the heat canvas from its height.
   function colour(o, h) {
     const [s1, s2, s3] = pal.stops, pp = pal.paper, data = img.data;
     const v = clamp((h + 1.05) / 1.6);
     const u = clamp(v / 0.62);
     const a = u < 0.5 ? s1 : s2, b = u < 0.5 ? s2 : s3, k = u < 0.5 ? u * 2 : u * 2 - 1;
     const fade = smooth(0.08, 0.7, v);
-    // Soft contour lines every 1/13 of the height range.
     const c = (v * 13) % 1;
     const line = v < 0.66 ? 1 - 0.18 * (1 - smooth(0, 0.07, Math.min(c, 1 - c))) : 1;
     for (let ch = 0; ch < 3; ch++) {
@@ -172,29 +304,22 @@ export function createLandscape(canvas, opts = {}) {
     }
     data[o + 3] = 255;
   }
-
-  // Pixel box a hill can affect, in heat-canvas pixels.
   function hillBox(hl) {
     const gw = heat.width, gh = heat.height, r = hl.s * 2.5;
     return [Math.max(0, Math.floor(((hl.x - r) / ar) * gw)), Math.max(0, Math.floor((hl.y - r) * gh)),
       Math.min(gw, Math.ceil(((hl.x + r) / ar) * gw)), Math.min(gh, Math.ceil((hl.y + r) * gh))];
   }
-
   function paintBox(i0, j0, i1, j1, hl) {
     const gw = heat.width, gh = heat.height;
     for (let j = j0; j < j1; j++) {
       const y = (j + 0.5) / gh;
       for (let i = i0; i < i1; i++) {
-        const x = ((i + 0.5) / gw) * ar;
         const n = j * gw + i;
-        colour(n * 4, base[n] + hillAt(hl, x, y));
+        colour(n * 4, base[n] + hillAt(hl, ((i + 0.5) / gw) * ar, y));
       }
     }
   }
-
-  // Repaint the landscape. When only the cursor's hill moved, repaint just
-  // the patch around where it was and where it is now.
-  function paintHeat() {
+  function paintCPU() {
     const gw = heat.width, gh = heat.height;
     if (dirty) {
       for (let j = 0; j < gh; j++) {
@@ -205,23 +330,32 @@ export function createLandscape(canvas, opts = {}) {
       hctx.putImageData(img, 0, 0);
     } else {
       const boxes = [paintedHill, hill].filter(Boolean).map(hillBox);
-      if (!boxes.length) return;
-      const i0 = Math.min(...boxes.map((b) => b[0])), j0 = Math.min(...boxes.map((b) => b[1]));
-      const i1 = Math.max(...boxes.map((b) => b[2])), j1 = Math.max(...boxes.map((b) => b[3]));
-      paintBox(i0, j0, i1, j1, hill);
-      hctx.putImageData(img, 0, 0, i0, j0, i1 - i0, j1 - j0);
+      if (boxes.length) {
+        const i0 = Math.min(...boxes.map((b) => b[0])), j0 = Math.min(...boxes.map((b) => b[1]));
+        const i1 = Math.max(...boxes.map((b) => b[2])), j1 = Math.max(...boxes.map((b) => b[3]));
+        paintBox(i0, j0, i1, j1, hill);
+        hctx.putImageData(img, 0, 0, i0, j0, i1 - i0, j1 - j0);
+      }
     }
     paintedHill = hill ? { ...hill } : null;
-    dirty = false;
   }
 
   // dimRect: one box, or a list of boxes, where searchers are drawn faintly.
   function draw(dimRect) {
     const hk = hill ? `${hill.x.toFixed(4)},${hill.y.toFixed(4)},${hill.a.toFixed(3)}` : '';
-    if (dirty || hk !== lastHill) { lastHill = hk; paintHeat(); }
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(heat, 0, 0, W, H);
+    const changed = dirty || hk !== lastHill;
+    lastHill = hk;
+    if (G) {
+      watchSpeed();
+      if (changed || dirty) paintGL();
+      ctx.clearRect(0, 0, W, H);
+    } else {
+      if (changed) paintCPU();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(heat, 0, 0, W, H);
+    }
+    dirty = false;
 
     const X = (x) => (x / ar) * W, Y = (y) => y * H;
     const pad = 14;
@@ -251,7 +385,7 @@ export function createLandscape(canvas, opts = {}) {
 
   // Pointer position, given in viewport pixels, as landscape coordinates.
   function point(clientX, clientY) {
-    const r = canvas.getBoundingClientRect();
+    const r = container.getBoundingClientRect();
     return { x: clamp((clientX - r.left) / r.width) * ar, y: clamp((clientY - r.top) / r.height) };
   }
 
@@ -259,6 +393,8 @@ export function createLandscape(canvas, opts = {}) {
   return {
     resize, setPhase, step, draw, share, point, readPalette,
     setHill: (p) => (hillTarget = p),
+    mode: G ? 'webgl' : 'cpu',
+    get sharpness() { return G ? +(glScale / dpr).toFixed(2) : 0; },
     get size() { return { W, H }; },
     get count() { return P.length; },
   };

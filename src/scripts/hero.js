@@ -19,12 +19,13 @@ if (root && !reduced) {
 }
 
 function init() {
-  const canvas = document.createElement('canvas');
-  canvas.className = 'landscape';
-  canvas.setAttribute('aria-hidden', 'true');
-  document.body.prepend(canvas);
-  const scape = createLandscape(canvas);
-  if (!scape || !scape.resize()) { canvas.remove(); return; }
+  const layer = document.createElement('div');
+  layer.className = 'landscape';
+  layer.setAttribute('aria-hidden', 'true');
+  document.body.prepend(layer);
+  const scape = createLandscape(layer);
+  if (!scape || !scape.resize()) { layer.remove(); return; }
+  layer.dataset.mode = scape.mode;
   root.classList.add('live');
 
   const pause = root.querySelector('[data-pause]');
@@ -52,6 +53,7 @@ function init() {
       }
       scape.step(dt, t / MS[ORDER[phase]]);
       scape.draw(link ? [textRect(), link.getBoundingClientRect()] : textRect());
+      layer.dataset.sharpness = scape.sharpness;
     }
     requestAnimationFrame(loop);
   }
@@ -69,7 +71,7 @@ function init() {
 
   const onScroll = () => {
     fade = clamp(1 - window.scrollY / (window.innerHeight * 0.9));
-    canvas.style.opacity = fade.toFixed(3);
+    layer.style.opacity = fade.toFixed(3);
   };
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', () => scape.resize());

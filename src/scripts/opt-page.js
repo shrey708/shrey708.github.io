@@ -94,11 +94,10 @@ if (walk && !reduced) {
   const tabs = [...walk.querySelectorAll('[data-walk-step]')];
   const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-  const canvas = document.createElement('canvas');
-  canvas.setAttribute('aria-hidden', 'true');
-  stage.replaceChildren(canvas);
-  const scape = createLandscape(canvas, { count: (w) => (w < 500 ? 140 : 240) });
+  stage.replaceChildren();
+  const scape = createLandscape(stage, { count: (w) => (w < 500 ? 140 : 240) });
   if (scape && scape.resize()) {
+    stage.dataset.mode = scape.mode;
     pause.hidden = false;
     let phase = 0, t = 0, playing = true, visible = true, last = performance.now();
     let afterNN = 0, afterQ = 0;
