@@ -37,23 +37,15 @@ function init() {
   const headline = root.querySelector('.intro h1');
   const tagline = root.querySelector('.intro .tagline');
   const link = root.querySelector('.pop');
-  const name = headline.querySelector('.name');
   const rest = headline.querySelector('.name + .line') || headline;
-  // The rest of the headline and the tagline sit on near-plain ground. The
-  // outlined name only dims the characters a little, so they show through
-  // the letters, and searchers may cross it.
+  // The characters run behind all of the text at full strength: each letter
+  // carries its own dark halo (CSS), so there is no box behind the headline.
+  // Searchers still skip the solid lines so no bright + lands on a letter;
+  // level 1 means the ground there is not dimmed.
   const textRect = () => {
     const a = headline.getBoundingClientRect(), b = tagline.getBoundingClientRect(), top = rest.getBoundingClientRect().top;
-    const out = [{ left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top, bottom: b.bottom }];
-    if (name) {
-      const n = name.getBoundingClientRect();
-      out.push({ left: n.left, right: n.left + nameWidth(), top: n.top, bottom: n.bottom, level: 0.6 });
-    }
-    return out;
+    return [{ left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top, bottom: b.bottom, level: 1, skip: true }];
   };
-  // The name span is a block as wide as the column, so measure its text.
-  const range = document.createRange();
-  const nameWidth = () => { range.selectNodeContents(name); return range.getBoundingClientRect().width; };
 
   let phase = 0, t = 0, playing = true, last = performance.now(), fade = 1;
   scape.setPhase(ORDER[0]);
@@ -69,7 +61,9 @@ function init() {
         scape.setPhase(ORDER[phase]);
       }
       scape.step(dt, t / MS[ORDER[phase]]);
-      scape.draw(link ? [...textRect(), link.getBoundingClientRect()] : textRect());
+      const l = link && link.getBoundingClientRect();
+      // The link keeps a light dimming only, not a dark patch.
+      scape.draw(l ? [...textRect(), { left: l.left, right: l.right, top: l.top, bottom: l.bottom, level: 0.45, skip: true }] : textRect());
       layer.dataset.sharpness = scape.sharpness;
     }
     requestAnimationFrame(loop);

@@ -72,7 +72,9 @@
   @media (min-width: 60rem) {
     .hero-inner { padding-top: 4.5rem; }
   }
-  .hero h1, .hero .tagline { text-shadow: 0 1px 18px var(--paper), 0 0 2px var(--paper); }
+  /* Each letter carries its own tight dark halo, so the text reads over
+     the characters without a box behind it. */
+  .hero h1, .hero .tagline { text-shadow: 0 0 1px var(--paper), 0 0 2px var(--paper), 0 0 4px var(--paper), 0 0 9px var(--paper), 0 0 18px color-mix(in oklab, var(--paper) 70%, transparent); }
   h1 { font-size: clamp(2.4rem, 5.2vw, 4.25rem); font-weight: 800; line-height: 1.03; letter-spacing: -.02em; margin: 0 0 1.5rem; }
   h1 .line { display: block; }
   /* The name is drawn as an outline only, so the ASCII landscape shows
@@ -126,7 +128,7 @@
     background: linear-gradient(var(--quantum), var(--quantum)) 0 100% / 100% 1px no-repeat;
     transition: background-size .25s var(--ease); }
   .pop::before { content: ""; position: absolute; inset: -1.4rem -1.8rem; z-index: -1; pointer-events: none;
-    background: radial-gradient(closest-side, color-mix(in oklab, var(--paper) 88%, transparent), color-mix(in oklab, var(--paper) 55%, transparent) 60%, transparent); }
+    background: radial-gradient(closest-side, color-mix(in oklab, var(--paper) 60%, transparent), color-mix(in oklab, var(--paper) 30%, transparent) 60%, transparent); }
   .pop .ket { font: 600 1rem var(--font-mono); color: var(--quantum); margin-right: .3rem; }
   .pop .arrow { display: inline-block; margin-left: .2rem; color: var(--quantum); transition: transform .25s var(--ease); }
   .pop:hover { background-size: 100% 3px; }

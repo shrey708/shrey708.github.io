@@ -106,13 +106,17 @@ void main() {
   float v = clamp((heightAt(p) + 1.05) / 1.6, 0.0, 1.0);
   float u = clamp(v / 0.62, 0.0, 1.0);
   vec3 col = u < 0.5 ? mix(uS1, uS2, u * 2.0) : mix(uS2, uS3, u * 2.0 - 1.0);
-  float b = 1.0 - smoothstep(0.08, 0.78, v);
+  // Wider ramp than the smooth style, so the high ground still carries
+  // light characters instead of going blank.
+  float b = 1.0 - smoothstep(0.04, 0.96, v);
   b += (hash(cell + floor(uTime * 6.0)) - 0.5) * 0.06;
   float n = ${RAMP.length}.0;
   float idx = clamp(floor(b * (n - 1.0) + 0.5), 0.0, n - 1.0);
   vec2 local = fract(px / uCell);
   float glyph = texture(uAtlas, vec2((idx + local.x) / n, local.y)).a;
-  vec3 ink = mix(col * 0.55, col, b);
+  // Lift the colours toward white a little and keep even the faintest
+  // characters clearly visible on the dark ground.
+  vec3 ink = mix(col, vec3(1.0), 0.12 + 0.10 * b) * (0.85 + 0.35 * b);
   // Behind the headline and the link the characters fade almost away, so
   // the text always sits on near-plain ground. The fade is per cell, with a
   // soft border two cells wide.
@@ -125,7 +129,7 @@ void main() {
     float edge = length(d) / uCell.y;
     quiet = min(quiet, mix(uQuietLv[i], 1.0, smoothstep(0.0, 1.0, edge)));
   }
-  outColor = vec4(mix(uP, ink, glyph * (0.35 + 0.65 * b) * quiet), 1.0);
+  outColor = vec4(mix(uP, clamp(ink, 0.0, 1.0), glyph * (0.6 + 0.4 * b) * quiet), 1.0);
 }`;
 
 function makeGL(canvas, ascii) {
@@ -465,8 +469,9 @@ export function createLandscape(container, opts = {}) {
     const X = (x) => (x / ar) * W, Y = (y) => y * H;
     const pad = 14;
     const rects = dimRect ? [].concat(dimRect) : [];
-    // Boxes with a level only dim the ground; searchers may cross them.
-    const behind = (x, y) => rects.some((r) => r.level == null && x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad);
+    // Boxes with a level only dim the ground; searchers cross them unless
+    // the box says skip.
+    const behind = (x, y) => rects.some((r) => (r.level == null || r.skip) && x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad);
     if (ascii && G) {
       // Searchers snap to the character grid: a bright + for each, a fading
       // dot where it just was, and a blue ψ while it tunnels.
