@@ -23,7 +23,8 @@ function init() {
   layer.className = 'landscape';
   layer.setAttribute('aria-hidden', 'true');
   document.body.prepend(layer);
-  const scape = createLandscape(layer);
+  // ASCII style on the home page; the optimization page keeps the smooth one.
+  const scape = createLandscape(layer, { style: 'ascii' });
   if (!scape || !scape.resize()) { layer.remove(); return; }
   layer.dataset.mode = scape.mode;
   root.classList.add('live');
