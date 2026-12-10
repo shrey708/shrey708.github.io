@@ -67,6 +67,7 @@
   /* A soft pool of shade behind the headline keeps the text readable while the landscape runs underneath it. */
   .scrim { position: absolute; inset: 0; z-index: -1; pointer-events: none;
     background: radial-gradient(42rem 30rem at 18% 34%, color-mix(in oklab, var(--paper) 72%, transparent), transparent 72%); }
+  .hero[data-bg="ascii"] .scrim { display: none; }
   .hero-inner { position: relative; min-height: min(calc(100svh - var(--header-h, 3.5rem)), 58rem); display: grid; gap: 2rem; align-content: center; padding-top: 3rem; padding-bottom: 4rem; }
   @media (min-width: 60rem) {
     .hero-inner { padding-top: 4.5rem; }
@@ -74,6 +75,13 @@
   .hero h1, .hero .tagline { text-shadow: 0 1px 18px var(--paper), 0 0 2px var(--paper); }
   h1 { font-size: clamp(2.4rem, 5.2vw, 4.25rem); font-weight: 800; line-height: 1.03; letter-spacing: -.02em; margin: 0 0 1.5rem; }
   h1 .line { display: block; }
+  /* The name is drawn as an outline only, so the ASCII landscape shows
+     through the letters. A dark halo around the outline keeps it readable
+     over busy characters. Browsers without text-stroke keep solid letters. */
+  @supports (-webkit-text-stroke: 1px black) {
+    .hero h1 .name { color: transparent; -webkit-text-stroke: max(1px, .024em) var(--ink); text-shadow: none;
+      filter: drop-shadow(0 0 1.5px var(--paper)) drop-shadow(0 0 4px color-mix(in oklab, var(--paper) 70%, transparent)); }
+  }
   .tagline { font-size: 1.25rem; color: var(--ink); max-width: 32ch; }
   .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
   .btn { display: inline-block; padding: .8rem 1.25rem; border: 2px solid var(--ink); color: var(--ink); background: var(--paper); border-radius: .5rem; font-weight: 600; transition: transform .15s ease-out, background-color .15s ease-out, border-color .15s ease-out, color .15s ease-out; }

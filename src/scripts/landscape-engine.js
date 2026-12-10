@@ -80,6 +80,7 @@ uniform vec2 uCell;
 uniform float uTime;
 uniform sampler2D uAtlas;
 uniform vec4 uQuiet[4];
+uniform vec4 uQuietLv;
 uniform int uNQ;
 out vec4 outColor;
 float heightAt(vec2 p) {
@@ -121,8 +122,8 @@ void main() {
     if (i >= uNQ) break;
     vec4 r = uQuiet[i];
     vec2 d = max(max(r.xy - cc, cc - r.zw), 0.0);
-    float edge = length(d) / (2.0 * uCell.y);
-    quiet = min(quiet, mix(0.12, 1.0, smoothstep(0.0, 1.0, edge)));
+    float edge = length(d) / uCell.y;
+    quiet = min(quiet, mix(uQuietLv[i], 1.0, smoothstep(0.0, 1.0, edge)));
   }
   outColor = vec4(mix(uP, ink, glyph * (0.35 + 0.65 * b) * quiet), 1.0);
 }`;
@@ -150,7 +151,7 @@ function makeGL(canvas, ascii) {
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const u = (n) => gl.getUniformLocation(prog, n);
-  return { gl, U: { res: u('uRes'), ar: u('uAr'), w: u('uW'), n: u('uN'), hill: u('uHill'), s1: u('uS1'), s2: u('uS2'), s3: u('uS3'), p: u('uP'), cell: u('uCell'), time: u('uTime'), atlas: u('uAtlas'), quiet: u('uQuiet'), nq: u('uNQ') } };
+  return { gl, U: { res: u('uRes'), ar: u('uAr'), w: u('uW'), n: u('uN'), hill: u('uHill'), s1: u('uS1'), s2: u('uS2'), s3: u('uS3'), p: u('uP'), cell: u('uCell'), time: u('uTime'), atlas: u('uAtlas'), quiet: u('uQuiet'), lv: u('uQuietLv'), nq: u('uNQ') } };
 }
 
 // container: an element with position set. Two canvases are added inside it.
@@ -363,6 +364,8 @@ export function createLandscape(container, opts = {}) {
       const k = glCanvas.width / W, q = new Float32Array(16);
       quietRects.slice(0, 4).forEach((r, i) => q.set([r.left * k, r.top * k, r.right * k, r.bottom * k], i * 4));
       gl.uniform4fv(U.quiet, q);
+      const lv = [0, 1, 2, 3].map((i) => (quietRects[i] && quietRects[i].level != null ? quietRects[i].level : 0.12));
+      gl.uniform4f(U.lv, ...lv);
       gl.uniform1i(U.nq, Math.min(4, quietRects.length));
     }
     gl.uniform2f(U.res, glCanvas.width, glCanvas.height);
@@ -462,7 +465,8 @@ export function createLandscape(container, opts = {}) {
     const X = (x) => (x / ar) * W, Y = (y) => y * H;
     const pad = 14;
     const rects = dimRect ? [].concat(dimRect) : [];
-    const behind = (x, y) => rects.some((r) => x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad);
+    // Boxes with a level only dim the ground; searchers may cross them.
+    const behind = (x, y) => rects.some((r) => r.level == null && x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad);
     if (ascii && G) {
       // Searchers snap to the character grid: a bright + for each, a fading
       // dot where it just was, and a blue ψ while it tunnels.

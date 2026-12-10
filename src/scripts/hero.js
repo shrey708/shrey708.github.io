@@ -27,6 +27,9 @@ function init() {
   const scape = createLandscape(layer, { style: 'ascii' });
   if (!scape || !scape.resize()) { layer.remove(); return; }
   layer.dataset.mode = scape.mode;
+  // In ASCII mode the shader keeps text areas quiet itself, so the CSS
+  // scrim would only hide the characters behind the outlined name.
+  root.dataset.bg = scape.mode;
   root.classList.add('live');
 
   const pause = root.querySelector('[data-pause]');
@@ -34,10 +37,23 @@ function init() {
   const headline = root.querySelector('.intro h1');
   const tagline = root.querySelector('.intro .tagline');
   const link = root.querySelector('.pop');
+  const name = headline.querySelector('.name');
+  const rest = headline.querySelector('.name + .line') || headline;
+  // The rest of the headline and the tagline sit on near-plain ground. The
+  // outlined name only dims the characters a little, so they show through
+  // the letters, and searchers may cross it.
   const textRect = () => {
-    const a = headline.getBoundingClientRect(), b = tagline.getBoundingClientRect();
-    return { left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top: a.top, bottom: b.bottom };
+    const a = headline.getBoundingClientRect(), b = tagline.getBoundingClientRect(), top = rest.getBoundingClientRect().top;
+    const out = [{ left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top, bottom: b.bottom }];
+    if (name) {
+      const n = name.getBoundingClientRect();
+      out.push({ left: n.left, right: n.left + nameWidth(), top: n.top, bottom: n.bottom, level: 0.6 });
+    }
+    return out;
   };
+  // The name span is a block as wide as the column, so measure its text.
+  const range = document.createRange();
+  const nameWidth = () => { range.selectNodeContents(name); return range.getBoundingClientRect().width; };
 
   let phase = 0, t = 0, playing = true, last = performance.now(), fade = 1;
   scape.setPhase(ORDER[0]);
@@ -53,7 +69,7 @@ function init() {
         scape.setPhase(ORDER[phase]);
       }
       scape.step(dt, t / MS[ORDER[phase]]);
-      scape.draw(link ? [textRect(), link.getBoundingClientRect()] : textRect());
+      scape.draw(link ? [...textRect(), link.getBoundingClientRect()] : textRect());
       layer.dataset.sharpness = scape.sharpness;
     }
     requestAnimationFrame(loop);
