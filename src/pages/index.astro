@@ -1,11 +1,10 @@
 ---
-import '@fontsource-variable/hepta-slab/wght.css';
-import '@fontsource-variable/hanken-grotesk/wght.css';
 import site from '../data/site.json';
 import experience from '../data/experience.json';
 import publications from '../data/publications.json';
 import projects from '../data/projects.json';
 import Header from '../components/Header.astro';
+import Fonts from '../components/Fonts.astro';
 import '../styles/global.css';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -41,6 +40,7 @@ for (let y = 2021; y * 12 < T1; y++) years.push(y);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <Fonts name />
     <meta name="theme-color" content="#fbfcfe" />
     <title>{site.name}, {site.role}</title>
     <meta name="description" content={`${site.headline} ${site.tagline}`} />

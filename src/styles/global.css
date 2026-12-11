@@ -19,6 +19,8 @@
     --ink: oklch(0.24 0.035 265); --ink-2: oklch(0.45 0.03 260); --on-color: oklch(0.99 0.003 260);
     --learn: oklch(0.55 0.20 350); --quantum: oklch(0.52 0.17 262); --quant: oklch(0.52 0.13 55);
     --splash-1: #e0459b; --splash-2: #7b61ff; --splash-3: #4a6fe3; --paper-hex: #fbfcfe;
+    /* Halftone background, measured from the reference: main ink and pale tint. */
+    --halftone-ink: #5264db; --halftone-pale: #9ea9e3;
   }
   .ml { --track: var(--learn); }
   .quantum { --track: var(--quantum); }
@@ -83,7 +85,7 @@
   /* Hepta Slab (SIL OFL) at weight 800 with overlapping contours merged,
      subset to the letters of the name. The stock font's overlaps show as
      stray lines when only the outline is drawn. */
-  @font-face { font-family: 'Name Outline'; src: url('/fonts/name-outline.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+  @font-face { font-family: 'Name Outline'; src: url('/fonts/name-outline.woff2') format('woff2'); font-weight: 100 900; font-display: optional; }
   /* The name is drawn as an outline only, so the ASCII landscape shows
      through the letters. A dark halo around the outline keeps it readable
      over busy characters. Browsers without text-stroke keep solid letters. */
@@ -200,7 +202,7 @@
   .work { list-style: none; padding: 0; margin: 0; border-bottom: 1px solid var(--rule); }
   .project { display: grid; gap: .6rem 2.5rem; padding: 2rem 0; border-top: 1px solid var(--rule); transition: border-color .2s ease-out; }
   .project:hover { border-top-color: var(--ink); }
-  .year { font: 800 clamp(2rem, 4vw, 3rem)/1 var(--font-display); color: var(--paper-3); font-variant-numeric: tabular-nums; transition: color .2s ease-out; }
+  .year { font: 800 clamp(2rem, 4vw, 3rem)/1 var(--font-display); color: oklch(0.6 0.02 260); font-variant-numeric: tabular-nums; transition: color .2s ease-out; }
   .project:hover .year { color: var(--ink); }
   .project h3 { font-size: 1.3rem; line-height: 1.25; }
   .project .meta { margin-top: .4rem; }
@@ -249,7 +251,7 @@
   .toc span { font: 800 1rem var(--font-display); color: var(--quantum); }
 
   .part { padding-top: 4.5rem; padding-bottom: 2rem; scroll-margin-top: 3.5rem; }
-  .part .num { font: 800 clamp(2.4rem, 5vw, 3.5rem)/1 var(--font-display); color: var(--paper-3); margin-bottom: .4rem; }
+  .part .num { font: 800 clamp(2.4rem, 5vw, 3.5rem)/1 var(--font-display); color: oklch(0.6 0.02 260); margin-bottom: .4rem; }
   .two { display: grid; gap: 2rem; align-items: start; }
   @media (min-width: 60rem) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 3rem; } }
   .text p { max-width: 60ch; margin-bottom: 1rem; }
@@ -339,3 +341,6 @@
   }
 
   .scholar { margin: -1.25rem 0 1.75rem; color: var(--ink-2); }
+
+  /* Benchmark readout (?bench=1 only). */
+  .bench { position: fixed; left: .75rem; right: .75rem; top: 4.5rem; z-index: 50; margin: 0; padding: .9rem 1rem; background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-radius: .5rem; font: 500 .8125rem/1.5 var(--font-mono); white-space: pre-wrap; word-break: break-all; }

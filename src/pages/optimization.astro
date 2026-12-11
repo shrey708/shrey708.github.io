@@ -1,10 +1,10 @@
 ---
 import site from '../data/site.json';
 import Header from '../components/Header.astro';
-import '@fontsource-variable/hepta-slab/wght.css';
-import '@fontsource-variable/hanken-grotesk/wght.css';
+import Fonts from '../components/Fonts.astro';
 import '../styles/global.css';
 import { N, EDGES, cut, quboMatrix, spectrum } from '../lib/anneal.js';
+import qubo from '../../public/data/qubo.json';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const Q = quboMatrix();
@@ -35,6 +35,7 @@ const walkSteps = [['problem', 'Problem'], ['nn', 'Neural network descent'], ['q
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <Fonts />
     <meta name="theme-color" content="#fbfcfe" />
     <title>How quantum computers approach optimization, {site.name}</title>
     <meta name="description" content="A short, honest walk through how optimization problems are written for quantum computers, with interactive diagrams." />
@@ -63,13 +64,13 @@ const walkSteps = [['problem', 'Problem'], ['nn', 'Neural network descent'], ['q
         <div class="two">
           <div class="text">
             <p>Routing, scheduling and portfolio selection can all be rewritten as a list of yes-or-no decisions, with a cost for every pair of them. That form is called a QUBO, a quadratic unconstrained binary optimization:</p>
-            <p class="eq">min<sub>x</sub> x<sup>T</sup>Q x, &nbsp; x<sub>i</sub> ∈ {'{'}0, 1{'}'}</p>
+            <p class="eq" tabindex="0">min<sub>x</sub> x<sup>T</sup>Q x, &nbsp; x<sub>i</sub> ∈ {'{'}0, 1{'}'}</p>
             <p>Here is a classic example, max-cut. Split six nodes into two groups so that as many links as possible cross between the groups. Each node's group is one decision, x<sub>i</sub>. With Q<sub>ii</sub> = −(links at node i) and Q<sub>ij</sub> = 1 for each link, the cost x<sup>T</sup>Qx is exactly minus the number of crossing links, so the best split is the lowest point of the landscape.</p>
             <p class="hint">Click the nodes to move them between groups.</p>
           </div>
           <figure class="panel" data-qubo>
             <script type="application/json" data-qubo-data set:html={quboData}></script>
-            <svg class="graph" viewBox="0 0 320 260" role="img" aria-label="Six nodes in two groups, with links between them. Click a node to move it to the other group.">
+            <svg class="graph" viewBox="0 0 320 260" role="group" aria-label="Six nodes in two groups, with links between them. Click a node to move it to the other group.">
               {EDGES.map(([a, b]) => <line data-edge={`${a}-${b}`} class={start[a] !== start[b] ? 'cut' : ''} x1={XY[a][0]} y1={XY[a][1]} x2={XY[b][0]} y2={XY[b][1]} />)}
               {XY.map(([x, y], i) => (
                 <g class={`node ${start[i] ? 'one' : 'zero'}`} data-node={i} tabindex="0" role="button" aria-label={`Node ${i + 1}, group ${start[i]}`} transform={`translate(${x} ${y})`}>
@@ -103,9 +104,9 @@ const walkSteps = [['problem', 'Problem'], ['nn', 'Neural network descent'], ['q
         <div class="two">
           <div class="text">
             <p>Each decision becomes a qubit, and each pairwise cost becomes an interaction between two qubits. Swapping x<sub>i</sub> for a spin z<sub>i</sub> = ±1 turns the QUBO into an Ising energy:</p>
-            <p class="eq">x<sub>i</sub> = (1 − z<sub>i</sub>) / 2 &nbsp;→&nbsp; H<sub>P</sub> = ½ Σ<sub>(i,j)</sub> (Z<sub>i</sub>Z<sub>j</sub> − 1)</p>
+            <p class="eq" tabindex="0">x<sub>i</sub> = (1 − z<sub>i</sub>) / 2 &nbsp;→&nbsp; H<sub>P</sub> = ½ Σ<sub>(i,j)</sub> (Z<sub>i</sub>Z<sub>j</sub> − 1)</p>
             <p>An annealer, such as D-Wave's, starts in the easy ground state of a simple Hamiltonian H<sub>0</sub> and slowly morphs it into the problem's:</p>
-            <p class="eq">H<sub>0</sub> = −Σ<sub>i</sub> X<sub>i</sub> &nbsp;&nbsp; H(s) = (1 − s) H<sub>0</sub> + s H<sub>P</sub></p>
+            <p class="eq" tabindex="0">H<sub>0</sub> = −Σ<sub>i</sub> X<sub>i</sub> &nbsp;&nbsp; H(s) = (1 − s) H<sub>0</sub> + s H<sub>P</sub></p>
             <p>If the change is slow enough, the system stays in the lowest energy level and ends in a best split. How slow is set by the gap between the lowest level and the next one that leads somewhere worse: the smaller the gap, the slower the anneal must go. A gate-based machine, such as IBM's or IonQ's, runs a circuit like QAOA instead, with its settings tuned by a classical optimizer.</p>
             <p class="hint">Drag the slider, or press Anneal, to move s from 0 to 1.</p>
           </div>
@@ -139,7 +140,7 @@ const walkSteps = [['problem', 'Problem'], ['nn', 'Neural network descent'], ['q
         <h2 id="h-search">Let quantum effects shape the search</h2>
         <div class="text wide">
           <p>A quantum state carries weight across many candidate answers at once:</p>
-          <p class="eq">|ψ⟩ = Σ<sub>x</sub> α<sub>x</sub> |x⟩ &nbsp;&nbsp; P(x) = |α<sub>x</sub>|²</p>
+          <p class="eq" tabindex="0">|ψ⟩ = Σ<sub>x</sub> α<sub>x</sub> |x⟩ &nbsp;&nbsp; P(x) = |α<sub>x</sub>|²</p>
           <p>Interference shifts that weight toward good answers, and during annealing the state can tunnel through tall, narrow ridges that trap a classical search. Each run ends in a measurement that returns one answer x with probability P(x), so the machine is sampled many times. The picture below compares the two ideas on a landscape with several valleys.</p>
         </div>
         <figure class="panel walk" data-walk>
@@ -184,6 +185,21 @@ const walkSteps = [['problem', 'Problem'], ['nn', 'Neural network descent'], ['q
               <g class="box quant"><rect x="20" y="262" width="280" height="64" rx="10" /><text x="160" y="288">Benchmark every result</text><text class="sub" x="160" y="308">against Gurobi, CPLEX, tuned heuristics</text></g>
             </svg>
           </figure>
+        </div>
+      </section>
+
+      <!-- 05 -->
+      <section id="background" class="part" aria-labelledby="h-background">
+        <p class="num">05</p>
+        <h2 id="h-background">What the home page background is</h2>
+        <div class="text">
+          <p>It is a solver running in your browser, not an animation. Each dot is one walker working on a real {qubo.n}-variable QUBO ({qubo.short}). The darker and fuller the shape, the better that walker's solution ranks among all walkers right now; cells that hold the same solution draw the same shape. The best known energy is {qubo.known_optimum.toFixed(4)}, found by checking all {(2 ** qubo.n).toLocaleString('en-US')} solutions.</p>
+          <ul class="checks">
+            <li>A third of the walkers run simulated annealing, a third gradient descent on the continuous relaxation, and a third a tunnelling heuristic. The tunnelling rule is an illustration: a classical two-flip jump, not quantum hardware or a simulation of it.</li>
+            <li>Walkers copy a neighbour's solution when it is better, and small patches restart from random states. That balance is what makes the patches form and break up.</li>
+            <li>Your cursor heats the walkers under it, so their solutions scramble and then recover.</li>
+            <li>The strip at the bottom left reruns each method alone every 12 seconds and plots its best energy against the best known.</li>
+          </ul>
         </div>
         <p class="back"><a href={`${base}/`}>Back to the home page</a></p>
       </section>

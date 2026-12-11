@@ -292,6 +292,27 @@ function makeGL(canvas, style) {
   return { gl, U: { res: u('uRes'), ar: u('uAr'), w: u('uW'), n: u('uN'), hill: u('uHill'), s1: u('uS1'), s2: u('uS2'), s3: u('uS3'), p: u('uP'), cell: u('uCell'), time: u('uTime'), atlas: u('uAtlas'), quiet: u('uQuiet'), lv: u('uQuietLv'), nq: u('uNQ'), flow: u('uFlow'), intro: u('uIntro'), light: u('uLight') } };
 }
 
+function makeTimer(gl) {
+  const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+  if (!ext) return null;
+  const pending = [], ms = [];
+  let dropped = 0;
+  return {
+    begin() { const q = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, q); return q; },
+    end(q) {
+      gl.endQuery(ext.TIME_ELAPSED_EXT);
+      pending.push(q);
+      while (pending.length && gl.getQueryParameter(pending[0], gl.QUERY_RESULT_AVAILABLE)) {
+        const p = pending.shift();
+        if (gl.getParameter(ext.GPU_DISJOINT_EXT)) dropped++;
+        else ms.push(gl.getQueryParameter(p, gl.QUERY_RESULT) / 1e6);
+        gl.deleteQuery(p);
+      }
+    },
+    ms, get dropped() { return dropped; },
+  };
+}
+
 // container: an element with position set. Two canvases are added inside it.
 export function createLandscape(container, opts = {}) {
   const make = () => {
@@ -311,11 +332,19 @@ export function createLandscape(container, opts = {}) {
   // and how long the opening swirl lasts.
   const flowAmt = half ? (opts.flow ?? 0.5) : 0;
   const introMs = half ? (opts.intro ?? 0) : 0;
-  const born = performance.now();
-  const introProgress = () => (introMs ? Math.min(1, (performance.now() - born) / introMs) : 1);
+  // Time source. A test harness can pass its own clock so that frames are
+  // reproducible; adaptive sharpness is then off, since it reacts to speed.
+  const clock = opts.now || (() => performance.now());
+  const adaptive = opts.adaptive ?? !opts.now;
+  const born = clock();
+  const introProgress = () => (introMs ? Math.min(1, (clock() - born) / introMs) : 1);
   let G = null;
   try { G = makeGL(glCanvas, opts.style); } catch { G = null; }
   if (!G) glCanvas.remove();
+  // GPU time per frame, measured with timer queries when asked for and when
+  // the browser offers EXT_disjoint_timer_query_webgl2. Results arrive a few
+  // frames late; any frame the GPU flags as disjoint is dropped.
+  const timer = G && opts.gpuTimer ? makeTimer(G.gl) : null;
   // CPU fallback only.
   const heat = document.createElement('canvas');
   const hctx = heat.getContext('2d');
@@ -492,6 +521,7 @@ export function createLandscape(container, opts = {}) {
     gl.uniform2f(U.cell, cw, ch);
   }
   function watchSpeed() {
+    if (!adaptive) return;
     const now = performance.now();
     const dt = now - lastT;
     lastT = now;
@@ -523,12 +553,14 @@ export function createLandscape(container, opts = {}) {
     gl.uniform4fv(U.w, arr);
     gl.uniform1i(U.n, Math.min(MAX_WELLS, wells.length));
     gl.uniform4f(U.hill, hill ? hill.x : 0, hill ? hill.y : 0, hill ? hill.a : 0, hill ? hill.s : 1);
-    if (grid) gl.uniform1f(U.time, (performance.now() - born) / 1000);
+    if (grid) gl.uniform1f(U.time, (clock() - born) / 1000);
     if (half) {
       gl.uniform1f(U.flow, flowAmt);
       gl.uniform1f(U.intro, introProgress());
     }
+    const q = timer && timer.begin();
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (q) timer.end(q);
   }
 
   /* ---- CPU fallback: cached field, repaint only near the hill ---- */
@@ -729,6 +761,14 @@ export function createLandscape(container, opts = {}) {
     resize, setPhase, step, draw, share, point, readPalette,
     setHill: (p) => (hillTarget = p),
     mode: G ? (ascii ? 'ascii' : half ? 'halftone' : 'webgl') : 'cpu',
+    gpuTimes: timer ? timer.ms : null,
+    get gpuDropped() { return timer ? timer.dropped : 0; },
+    get renderer() {
+      if (!G) return 'cpu';
+      const d = G.gl.getExtension('WEBGL_debug_renderer_info');
+      return d ? G.gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : G.gl.getParameter(G.gl.RENDERER);
+    },
+    get canvasSize() { return G ? [glCanvas.width, glCanvas.height] : [0, 0]; },
     get sharpness() { return G ? +(glScale / dpr).toFixed(2) : 0; },
     get size() { return { W, H }; },
     get count() { return P.length; },
