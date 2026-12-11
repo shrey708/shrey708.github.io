@@ -37,14 +37,24 @@ function init() {
   const headline = root.querySelector('.intro h1');
   const tagline = root.querySelector('.intro .tagline');
   const link = root.querySelector('.pop');
+  const name = headline.querySelector('.name') || headline;
   const rest = headline.querySelector('.name + .line') || headline;
+  // The name span is a block as wide as the column, so measure its text.
+  const range = document.createRange();
+  const nameWidth = () => { range.selectNodeContents(name); return range.getBoundingClientRect().width; };
   // The characters run behind all of the text at full strength: each letter
   // carries its own dark halo (CSS), so there is no box behind the headline.
   // Searchers still skip the solid lines so no bright + lands on a letter;
   // level 1 means the ground there is not dimmed.
   const textRect = () => {
     const a = headline.getBoundingClientRect(), b = tagline.getBoundingClientRect(), top = rest.getBoundingClientRect().top;
-    return [{ left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top, bottom: b.bottom, level: 1, skip: true }];
+    const n = name.getBoundingClientRect();
+    return [
+      { left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top, bottom: b.bottom, level: 1, skip: true },
+      // The outlined name: shapes stay at full strength inside it, and
+      // searchers go around it so nothing bright crosses the outline.
+      { left: n.left, right: n.left + nameWidth(), top: n.top, bottom: n.bottom, level: 1, skip: true },
+    ];
   };
 
   let phase = 0, t = 0, playing = true, last = performance.now(), fade = 1;

@@ -169,8 +169,10 @@ void main() {
   float v = clamp((heightAt(p) + 1.05) / 1.6, 0.0, 1.0);
   float u = clamp(v / 0.62, 0.0, 1.0);
   vec3 col = u < 0.5 ? mix(uS1, uS2, u * 2.0) : mix(uS2, uS3, u * 2.0 - 1.0);
-  float b = 1.0 - smoothstep(0.04, 0.96, v);
+  // Keep real empty space on the high ground, like a printed halftone.
+  float b = 1.0 - smoothstep(0.12, 0.82, v);
   b = clamp(b + (hash(cell + floor(uTime * 4.0)) - 0.5) * 0.04, 0.0, 1.0);
+  if (b < 0.1) { outColor = vec4(uP, 1.0); return; }
   // Halftone: each square cell holds one shape, chosen and sized by depth.
   // High ground is a tiny dot, then a ring, a disc, and in the deepest
   // valleys a rounded square. Distances are in device pixels, so the edge
@@ -179,7 +181,7 @@ void main() {
   vec2 q = (fract(px / uCell) - 0.5) * s;
   float d;
   if (b < 0.3) {
-    d = length(q) - mix(0.06, 0.16, b / 0.3) * s;
+    d = length(q) - mix(0.05, 0.13, (b - 0.1) / 0.2) * s;
   } else if (b < 0.55) {
     float r = mix(0.22, 0.32, (b - 0.3) / 0.25) * s;
     d = abs(length(q) - r) - max(0.6, 0.055 * s);
@@ -201,7 +203,7 @@ void main() {
     float edge = length(d) / uCell.y;
     quiet = min(quiet, mix(uQuietLv[i], 1.0, smoothstep(0.0, 1.0, edge)));
   }
-  outColor = vec4(mix(uP, clamp(ink, 0.0, 1.0), cov * (0.6 + 0.4 * b) * quiet), 1.0);
+  outColor = vec4(mix(uP, clamp(ink, 0.0, 1.0), cov * (0.3 + 0.7 * b * b) * quiet), 1.0);
 }`;
 
 
@@ -556,16 +558,17 @@ export function createLandscape(container, opts = {}) {
       for (const p of P) {
         const [cx, cy] = at(p.x, p.y);
         if (behind(cx + cw / 2, cy + cw / 2)) continue;
-        const h = p.hist;
-        if (h.length >= 6 && !p.hop) {
-          const [tx, ty] = at(h[0], h[1]);
-          if (tx !== cx || ty !== cy) {
-            ctx.globalAlpha = 0.45;
-            ctx.fillStyle = pal.ink;
-            ctx.beginPath();
-            ctx.arc(tx + cw / 2, ty + cw / 2, cw * 0.14, 0, 6.283);
-            ctx.fill();
-          }
+        // Trail: the cells it passed through, as small squares that fade
+        // with age, so each searcher leaves a visible path down the slope.
+        const h = p.hist, seen = new Set([cx + ',' + cy]);
+        for (let k = h.length - 2; k >= 0; k -= 2) {
+          const [tx, ty] = at(h[k], h[k + 1]);
+          const key = tx + ',' + ty;
+          if (seen.has(key) || behind(tx + cw / 2, ty + cw / 2)) continue;
+          seen.add(key);
+          ctx.globalAlpha = 0.12 + 0.5 * (k / h.length);
+          ctx.fillStyle = p.hop ? pal.quantum : pal.ink;
+          ctx.fillRect(tx + cw * 0.34, ty + cw * 0.34, cw * 0.32, cw * 0.32);
         }
         ctx.globalAlpha = 1;
         ctx.fillStyle = pal.paperCss;
@@ -583,7 +586,7 @@ export function createLandscape(container, opts = {}) {
         } else {
           ctx.fillStyle = pal.ink;
           ctx.beginPath();
-          ctx.roundRect(cx + cw * 0.14, cy + cw * 0.14, cw * 0.72, cw * 0.72, cw * 0.14);
+          ctx.roundRect(cx + cw * 0.22, cy + cw * 0.22, cw * 0.56, cw * 0.56, cw * 0.1);
           ctx.fill();
         }
       }

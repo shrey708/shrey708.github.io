@@ -77,12 +77,16 @@
   .hero h1, .hero .tagline { text-shadow: 0 0 1px var(--paper), 0 0 2px var(--paper), 0 0 4px var(--paper), 0 0 9px var(--paper), 0 0 18px color-mix(in oklab, var(--paper) 70%, transparent); }
   h1 { font-size: clamp(2.4rem, 5.2vw, 4.25rem); font-weight: 800; line-height: 1.03; letter-spacing: -.02em; margin: 0 0 1.5rem; }
   h1 .line { display: block; }
+  /* Hepta Slab (SIL OFL) at weight 800 with overlapping contours merged,
+     subset to the letters of the name. The stock font's overlaps show as
+     stray lines when only the outline is drawn. */
+  @font-face { font-family: 'Name Outline'; src: url('/fonts/name-outline.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
   /* The name is drawn as an outline only, so the ASCII landscape shows
      through the letters. A dark halo around the outline keeps it readable
      over busy characters. Browsers without text-stroke keep solid letters. */
   @supports (-webkit-text-stroke: 1px black) {
-    .hero h1 .name { color: transparent; -webkit-text-stroke: max(1px, .024em) var(--ink); text-shadow: none;
-      filter: drop-shadow(0 0 1.5px var(--paper)) drop-shadow(0 0 4px color-mix(in oklab, var(--paper) 70%, transparent)); }
+    .hero h1 .name { font-family: 'Name Outline', var(--font-display); color: transparent; -webkit-text-stroke: max(1px, .024em) var(--ink); text-shadow: none;
+      filter: drop-shadow(0 0 1px var(--paper)) drop-shadow(0 0 2px var(--paper)) drop-shadow(0 0 5px color-mix(in oklab, var(--paper) 80%, transparent)); }
   }
   .tagline { font-size: 1.25rem; color: var(--ink); max-width: 32ch; }
   .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
