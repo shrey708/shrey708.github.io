@@ -40,7 +40,7 @@ for (let y = 2021; y * 12 < T1; y++) years.push(y);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <Fonts name />
+    <Fonts />
     <meta name="theme-color" content="#fbfcfe" />
     <title>{site.name}, {site.role}</title>
     <meta name="description" content={`${site.headline} ${site.tagline}`} />
@@ -57,13 +57,12 @@ for (let y = 2021; y * 12 < T1; y++) years.push(y);
 
     <main id="main">
       <section id="top" class="hero" data-hero>
-        <div class="scrim" aria-hidden="true"></div>
         <div class="hero-inner">
           <div class="intro">
+            <p class="eyebrow line">{site.role} · ML · Quantum · Quant finance</p>
             <h1>
               <span class="line name">Shrey Upadhyay</span>
-              <span class="line">builds optimization</span>
-              <span class="line">systems.</span>
+              <span class="line rest">builds optimization systems.</span>
             </h1>
             <p class="tagline line">{site.tagline}</p>
             {site.resume.ready && (
@@ -71,9 +70,9 @@ for (let y = 2021; y * 12 < T1; y++) years.push(y);
                 <a class="btn primary" href={`${base}/${site.resume.file}`} download>Download resume</a>
               </p>
             )}
+            <p class="line explore"><a class="pop" href={`${base}/optimization/`}><span class="ket" aria-hidden="true">|ψ⟩</span> How quantum tackles optimization <span class="arrow" aria-hidden="true">↗</span></a></p>
           </div>
         </div>
-        <a class="pop" href={`${base}/optimization/`}><span class="ket" aria-hidden="true">|ψ⟩</span> How quantum tackles optimization <span class="arrow" aria-hidden="true">↗</span></a>
         <button type="button" class="bg-pause" data-pause hidden aria-pressed="false" aria-label="Pause background animation"><span aria-hidden="true"></span></button>
       </section>
 

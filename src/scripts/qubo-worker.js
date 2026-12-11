@@ -22,6 +22,12 @@ self.onmessage = (e) => {
     timer = setInterval(run, 1000 / m.hz);
   } else if (m.type === 'heat') {
     heatQueue.push(m);
+  } else if (m.type === 'advance') {
+    // Below the opening screen the population moves only with the scroll:
+    // each message runs a few ticks and posts one frame.
+    if (!S) return;
+    for (let i = 0; i < m.n; i++) { pace.step(S); }
+    post((performance.now() - t0) / 1000);
   } else if (m.type === 'pause') {
     clearInterval(timer);
   } else if (m.type === 'resume') {

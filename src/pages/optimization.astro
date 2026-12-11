@@ -198,9 +198,21 @@ const walkSteps = [['problem', 'Problem'], ['nn', 'Neural network descent'], ['q
             <li>A third of the walkers run simulated annealing, a third gradient descent on the continuous relaxation, and a third a tunnelling heuristic. The tunnelling rule is an illustration: a classical two-flip jump, not quantum hardware or a simulation of it.</li>
             <li>Walkers copy a neighbour's solution when it is better, and small patches restart from random states. That balance is what makes the patches form and break up.</li>
             <li>Your cursor heats the walkers under it, so their solutions scramble and then recover.</li>
-            <li>The strip at the bottom left reruns each method alone every 12 seconds and plots its best energy against the best known.</li>
           </ul>
         </div>
+        <figure class="race" data-race>
+          <figcaption>
+            <p class="race-title">The three methods, run alone on the same QUBO</p>
+            <p class="small">Each run has 64 walkers, starts from the same random states and restarts every 12 seconds. The line is the best energy found so far; the top edge is the best known.</p>
+          </figcaption>
+          <canvas data-race-canvas role="img" aria-label="Live chart: best energy over 12 seconds for simulated annealing, gradient descent and the tunnelling heuristic, each run alone on the same QUBO."></canvas>
+          <ul class="race-key">
+            <li><span class="sw sw-anneal" aria-hidden="true"></span>Simulated annealing</li>
+            <li><span class="sw sw-grad" aria-hidden="true"></span>Gradient descent on the relaxation</li>
+            <li><span class="sw sw-tunnel" aria-hidden="true"></span>Tunnelling heuristic (illustration)</li>
+          </ul>
+          <p class="small race-status" data-race-status aria-live="off"></p>
+        </figure>
         <p class="back"><a href={`${base}/`}>Back to the home page</a></p>
       </section>
     </main>
@@ -209,6 +221,7 @@ const walkSteps = [['problem', 'Problem'], ['nn', 'Neural network descent'], ['q
 
     <script>
       import '../scripts/opt-page.js';
+      import '../scripts/opt-race.js';
     </script>
   </body>
 </html>

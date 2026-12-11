@@ -1,8 +1,7 @@
 // Draws the walker population as a halftone grid: one cell per walker, its
 // shape chosen by how good the walker's solution is (and which solution it
-// is), on the GPU, with a 2D overlay for the leader markers and the
-// convergence strip. Data arrives as one RGBA texel per cell (see
-// qubo-shared.js encode).
+// is), on the GPU (a 2D canvas fallback draws plain discs). Data arrives as
+// one RGBA texel per cell (see qubo-shared.js encode).
 
 const VERT = `#version 300 es
 in vec2 aPos;
@@ -15,6 +14,9 @@ uniform float uCell;
 uniform sampler2D uData;
 uniform vec3 uInk, uPale, uViolet, uPink, uP;
 uniform float uTime, uIntro;
+// Soft edge where the grid begins: along x (uEdge.z = 0) or y (= 1), in
+// device px: grid fully shown beyond uEdge.x, gone before uEdge.x - uEdge.y.
+uniform vec3 uEdge;
 uniform vec4 uQuiet[4];
 uniform int uNQ;
 out vec4 outColor;
@@ -92,6 +94,10 @@ void main() {
     float hc = hash(vec2(ring, 13.0));
     scol = hc < 0.8 ? uInk : (hc < 0.9 ? uViolet : uPink);
   }
+  float pos = uEdge.z < 0.5 ? px.x : px.y;
+  float show = smoothstep(uEdge.x - uEdge.y, uEdge.x, pos);
+  grid *= show;
+  streak *= show;
   vec3 c = mix(uP, ink, grid * e);
   outColor = vec4(mix(c, scol, streak), 1.0);
 }`;
@@ -154,7 +160,7 @@ export function createPopulation(container, opts = {}) {
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(prog, 'aPos'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
       const u = (n) => gl.getUniformLocation(prog, n);
-      U = { res: u('uRes'), cell: u('uCell'), data: u('uData'), ink: u('uInk'), pale: u('uPale'), violet: u('uViolet'), pink: u('uPink'), p: u('uP'), time: u('uTime'), intro: u('uIntro'), quiet: u('uQuiet'), nq: u('uNQ') };
+      U = { res: u('uRes'), cell: u('uCell'), data: u('uData'), ink: u('uInk'), pale: u('uPale'), violet: u('uViolet'), pink: u('uPink'), p: u('uP'), time: u('uTime'), intro: u('uIntro'), edge: u('uEdge'), quiet: u('uQuiet'), nq: u('uNQ') };
       tex = gl.createTexture();
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
@@ -166,7 +172,8 @@ export function createPopulation(container, opts = {}) {
   if (!gl) glCanvas.remove();
 
   let W = 0, H = 0, dpr = 1, scale = 0, cols = 0, rows = 0, pal = null;
-  let frame = null, leaders = [[], [], []], curves = [[], [], []], ref = 0, label = '';
+  let frame = null;
+  const edge = { at: 0, soft: 112, vertical: false };
   let ema = 16, slow = 0, lastT = 0;
   const cellCSS = () => (W < 700 ? Math.min(10, Math.max(6, Math.round(17 / dpr))) : 12);
 
@@ -200,7 +207,9 @@ export function createPopulation(container, opts = {}) {
     if (slow > 45 && scale > 1) { scale = Math.max(1, scale * 0.75); slow = 0; size(); }
   }
 
+  let dirty = false;
   function draw(boxes = []) {
+    dirty = false;
     const c = cellCSS();
     if (gl) {
       watchSpeed();
@@ -212,6 +221,7 @@ export function createPopulation(container, opts = {}) {
       gl.uniform1f(U.cell, c * k);
       gl.uniform1f(U.time, (clock() - born) / 1000);
       gl.uniform1f(U.intro, introProgress());
+      gl.uniform3f(U.edge, edge.at * k, edge.soft * k, edge.vertical ? 1 : 0);
       const t = timer && timer.begin();
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       if (t) timer.end(t);
@@ -219,9 +229,6 @@ export function createPopulation(container, opts = {}) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     if (!gl) drawCPU(c);
-    if (introProgress() < 0.9) return;
-    drawMarkers(c, boxes);
-    if (opts.strip !== false) drawStrip();
   }
 
   // Fallback without WebGL2: plain discs sized by quality.
@@ -231,69 +238,22 @@ export function createPopulation(container, opts = {}) {
     ctx.fillStyle = pal.ink;
     for (let r = 0; r < rows; r++) for (let x = 0; x < cols; x++) {
       const q = d[(r * cols + x) * 4] / 255; if (q < 0.12) continue;
+      const pos = edge.vertical ? r * c + c / 2 : x * c + c / 2;
+      if (pos < edge.at - edge.soft / 2) continue;
       ctx.beginPath(); ctx.arc(x * c + c / 2, r * c + c / 2, c * (0.12 + 0.3 * q), 0, 6.283); ctx.fill();
     }
-  }
-
-  const inBox = (x, y, boxes) => boxes.some((b) => b.skip && x > b.left - 6 && x < b.right + 6 && y > b.top - 6 && y < b.bottom + 6);
-  function drawMarkers(c, boxes) {
-    const colour = [pal.text, pal.violet, pal.quantum];
-    leaders.forEach((ids, m) => ids.forEach((w) => {
-      const x = (w % cols) * c + c / 2, y = Math.floor(w / cols) * c + c / 2;
-      if (inBox(x, y, boxes) || inBox(x, y, stripBox ? [stripBox] : [])) return;
-      ctx.fillStyle = pal.paper; ctx.fillRect(x - c * 0.7, y - c * 0.7, c * 1.4, c * 1.4);
-      ctx.fillStyle = colour[m]; ctx.strokeStyle = colour[m]; ctx.lineWidth = Math.max(1.5, c * 0.14);
-      ctx.beginPath();
-      if (m === 0) ctx.rect(x - c * 0.38, y - c * 0.38, c * 0.76, c * 0.76), ctx.fill();
-      else if (m === 1) ctx.arc(x, y, c * 0.42, 0, 6.283), ctx.fill();
-      else ctx.arc(x, y, c * 0.36, 0, 6.283), ctx.stroke();
-    }));
-  }
-
-  // The convergence strip: each method's best energy so far in the current
-  // heat cycle, as the gap to the best known energy, on a log scale.
-  let stripBox = null;
-  function drawStrip() {
-    const wide = W >= 700;
-    const w = wide ? 340 : Math.min(W - 40, 340), h = 66;
-    const x0 = wide ? 92 : (W - w) / 2, y0 = wide ? H - h - 22 : H - h - 76;
-    stripBox = { left: x0, right: x0 + w, top: y0, bottom: y0 + h, skip: true };
-    ctx.fillStyle = pal.paper; ctx.globalAlpha = 0.92;
-    ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 8); ctx.fill(); ctx.globalAlpha = 1;
-    ctx.font = `600 11px ${pal.font}`; ctx.fillStyle = pal.text; ctx.textBaseline = 'alphabetic';
-    ctx.fillText(`Live on this page: three solvers, ${label}`, x0 + 10, y0 + 15);
-    const px0 = x0 + 10, px1 = x0 + w - 112, py0 = y0 + 24, py1 = y0 + h - 10;
-    const span = curves.reduce((m, h2) => Math.max(m, ...h2.map((p) => p[1] - ref)), 1e-9);
-    const Y = (gap) => py1 - (1 - Math.log1p(Math.max(0, gap)) / Math.log1p(span)) * (py1 - py0);
-    const X = (u) => px0 + Math.min(1, u / 12) * (px1 - px0);
-    ctx.strokeStyle = pal.text2; ctx.globalAlpha = 0.35; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(px0, py0); ctx.lineTo(px1, py0); ctx.stroke(); ctx.globalAlpha = 1;
-    const colour = [pal.text, pal.violet, pal.quantum], names = ['annealing', 'gradient descent', 'tunnelling*'];
-    curves.forEach((hist, m) => {
-      ctx.strokeStyle = colour[m]; ctx.lineWidth = 1.8; ctx.beginPath();
-      hist.forEach(([u, e], i) => (i ? ctx.lineTo(X(u), Y(e - ref)) : ctx.moveTo(X(u), Y(e - ref))));
-      ctx.stroke();
-      const ly = y0 + 26 + m * 13;
-      ctx.fillStyle = colour[m]; ctx.strokeStyle = colour[m];
-      ctx.beginPath();
-      if (m === 0) ctx.rect(px1 + 12, ly - 7, 7, 7), ctx.fill();
-      else if (m === 1) ctx.arc(px1 + 15.5, ly - 3.5, 4, 0, 6.283), ctx.fill();
-      else ctx.lineWidth = 1.5, ctx.arc(px1 + 15.5, ly - 3.5, 3.5, 0, 6.283), ctx.stroke();
-      ctx.font = `500 10px ${pal.font}`; ctx.fillStyle = pal.text2;
-      ctx.fillText(names[m], px1 + 24, ly);
-    });
-    ctx.font = `500 9px ${pal.font}`; ctx.fillStyle = pal.text2;
-    ctx.fillText('top line = best known · *illustration', px0, y0 + h - 1);
   }
 
   readPalette();
   return {
     mode: gl ? 'population' : 'cpu',
     resize: size,
-    setFrame(d, lead, cv, r, l) { frame = d; leaders = lead; curves = cv; ref = r; label = l; },
+    setFrame(d) { frame = d; },
+    // Where the grid starts (CSS px), and whether the edge runs across (y) or down (x).
+    setEdge(at, vertical, soft = 112) { const ch = Math.abs(at - edge.at) > 0.5 || vertical !== edge.vertical; edge.at = at; edge.vertical = vertical; edge.soft = soft; if (ch) dirty = true; },
     draw, readPalette,
     // True while the intro plays or a new frame of data waits to be drawn.
-    get needsDraw() { return introProgress() < 1 || frame !== null; },
+    get needsDraw() { return introProgress() < 1 || frame !== null || dirty; },
     // No hardware GPU (a software renderer): animation would cost the page.
     get software() { return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(this.renderer); },
     cellAt(x, y) { const c = cellCSS(); return { c: Math.floor(x / c), r: Math.floor(y / c) }; },
