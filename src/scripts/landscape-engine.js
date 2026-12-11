@@ -147,6 +147,7 @@ uniform vec4 uQuietLv;
 uniform int uNQ;
 uniform float uFlow;
 uniform float uIntro;
+uniform float uLight;
 out vec4 outColor;
 float heightAt(vec2 p) {
   float f = 0.0;
@@ -182,7 +183,9 @@ void main() {
   vec2 centre = (cell + 0.5) * uCell / uRes;
   vec2 p = vec2(centre.x * uAr, centre.y);
   float v = clamp((heightAt(p) + 1.05) / 1.6, 0.0, 1.0);
-  float u = clamp(v / 0.62, 0.0, 1.0);
+  // On the light ground blue leads: violet and pink only in the deepest
+  // valleys.
+  float u = clamp(v / mix(0.62, 0.36, uLight), 0.0, 1.0);
   vec3 col = u < 0.5 ? mix(uS1, uS2, u * 2.0) : mix(uS2, uS3, u * 2.0 - 1.0);
   float b0 = 1.0 - smoothstep(0.12, 0.82, v);
 
@@ -202,10 +205,12 @@ void main() {
   // Broad patches plus thin bright filaments (ridges of the noise), which
   // give the churning, streaky texture of the reference.
   float ridge = 1.0 - abs(2.0 * n - 1.0);
-  float flow = clamp(0.65 * smoothstep(0.36, 0.64, n) + 0.55 * pow(ridge, 4.0), 0.0, 1.0);
+  float lo = mix(0.36, 0.44, uLight);
+  float flow = clamp(0.65 * smoothstep(lo, lo + 0.26, n) + 0.55 * pow(ridge, 4.0), 0.0, 1.0);
   float b = max(b0 * (1.0 - 0.7 * uFlow), mix(b0, flow, uFlow));
   // In flow-led areas the colour follows the flow as well as the depth.
-  col = mix(col, flow > 0.6 ? mix(uS2, uS1, (flow - 0.6) / 0.4) : mix(uS3, uS2, flow / 0.6), uFlow * 0.5 * (1.0 - b0));
+  vec3 fcol = mix(flow > 0.6 ? mix(uS2, uS1, (flow - 0.6) / 0.4) : mix(uS3, uS2, flow / 0.6), mix(uS3, uS2, smoothstep(0.8, 1.0, flow) * 0.5), uLight);
+  col = mix(col, fcol, uFlow * mix(0.5, 0.8, uLight) * (1.0 - b0));
 
   // Halftone shape for this cell. A small per-cell jitter mixes shapes at
   // band edges, as in a printed screen.
@@ -221,7 +226,9 @@ void main() {
   else if (bs < 0.8) sd = length(lq) - mix(0.32, 0.40, (bs - 0.64) / 0.16) * s;
   else { float r = mix(0.34, 0.43, (bs - 0.8) / 0.2) * s, k = 0.12 * s; sd = box(lq, vec2(r - k)) - k; }
   float cov = clamp(0.5 - sd, 0.0, 1.0);
-  vec3 ink = mix(col, vec3(1.0), 0.12 + 0.10 * b) * (0.85 + 0.35 * b);
+  // On a dark ground the shapes are lifted toward white; on a light ground
+  // they deepen with depth instead, like ink on paper.
+  vec3 ink = mix(mix(col, vec3(1.0), 0.12 + 0.10 * b) * (0.85 + 0.35 * b), col * (1.05 - 0.25 * b), uLight);
   float quiet = 1.0;
   vec2 cc = (cell + 0.5) * uCell;
   for (int i = 0; i < 4; i++) {
@@ -231,7 +238,7 @@ void main() {
     float edge = length(d) / uCell.y;
     quiet = min(quiet, mix(uQuietLv[i], 1.0, smoothstep(0.0, 1.0, edge)));
   }
-  float grid = cov * (0.3 + 0.7 * b * b) * quiet;
+  float grid = cov * mix(0.3 + 0.7 * b * b, 0.35 + 0.65 * b, uLight) * quiet;
 
   // Intro: a vortex of fine streaks spins in, then hands over to the grid.
   float e = smoothstep(0.0, 1.0, uIntro);
@@ -252,7 +259,7 @@ void main() {
     streak = on * clamp(1.2 - across, 0.0, 1.0) * (1.0 - e);
     float hc = hash(vec2(ring, 13.0));
     scol = hc < 0.33 ? uS1 : hc < 0.66 ? uS2 : uS3;
-    scol = mix(scol, vec3(1.0), 0.2);
+    scol = mix(mix(scol, vec3(1.0), 0.2), scol * 0.9, uLight);
   }
   vec3 outc = mix(uP, clamp(ink, 0.0, 1.0), grid * e);
   outColor = vec4(mix(outc, scol, streak), 1.0);
@@ -282,7 +289,7 @@ function makeGL(canvas, style) {
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const u = (n) => gl.getUniformLocation(prog, n);
-  return { gl, U: { res: u('uRes'), ar: u('uAr'), w: u('uW'), n: u('uN'), hill: u('uHill'), s1: u('uS1'), s2: u('uS2'), s3: u('uS3'), p: u('uP'), cell: u('uCell'), time: u('uTime'), atlas: u('uAtlas'), quiet: u('uQuiet'), lv: u('uQuietLv'), nq: u('uNQ'), flow: u('uFlow'), intro: u('uIntro') } };
+  return { gl, U: { res: u('uRes'), ar: u('uAr'), w: u('uW'), n: u('uN'), hill: u('uHill'), s1: u('uS1'), s2: u('uS2'), s3: u('uS3'), p: u('uP'), cell: u('uCell'), time: u('uTime'), atlas: u('uAtlas'), quiet: u('uQuiet'), lv: u('uQuietLv'), nq: u('uNQ'), flow: u('uFlow'), intro: u('uIntro'), light: u('uLight') } };
 }
 
 // container: an element with position set. Two canvases are added inside it.
@@ -349,6 +356,7 @@ export function createLandscape(container, opts = {}) {
       gl.uniform3fv(U.s2, f(pal.stops[1]));
       gl.uniform3fv(U.s3, f(pal.stops[2]));
       gl.uniform3fv(U.p, f(pal.paper));
+      gl.uniform1f(U.light, pal.paper[0] + pal.paper[1] + pal.paper[2] > 384 ? 1 : 0);
     }
     dirty = true;
   }

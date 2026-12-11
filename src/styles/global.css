@@ -1,21 +1,24 @@
   /* Tokens. Every colour and font on the page goes through one of these.
-     The scheme sets a dark ground, a light ink, three track colours that
+     The scheme sets a light ground, a dark ink, three track colours that
      mean the same thing everywhere (machine learning, quantum, quant
      finance), and three splash colours for the hero landscape. */
   :root {
-    --flag: oklch(0.92 0.12 95);
+    --flag: oklch(0.52 0.12 70);
     --font-display: "Hepta Slab Variable", "Rockwell", "Roboto Slab", serif;
     --font-body: "Hanken Grotesk Variable", "Segoe UI", sans-serif;
     --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "DejaVu Sans Mono", monospace;
     --ease: cubic-bezier(0.2, 0, 0, 1);
-    color-scheme: dark;
+    color-scheme: light;
   }
-  /* Aurora: blue-black with electric blue, violet and pink. */
+  /* Light: near-white ground and deep navy ink, after the light halftone
+     reference. The landscape is mostly cornflower blue, with violet and
+     pink kept for the deepest valleys. Track colours are dark enough for
+     4.5:1 as text on the ground and under white text. */
   :root {
-    --paper: oklch(0.17 0.03 265); --paper-2: oklch(0.21 0.035 265); --paper-3: oklch(0.27 0.035 265); --rule: oklch(0.38 0.03 265);
-    --ink: oklch(0.96 0.01 250); --ink-2: oklch(0.80 0.03 255); --on-color: oklch(0.17 0.03 265);
-    --learn: oklch(0.76 0.15 350); --quantum: oklch(0.80 0.12 220); --quant: oklch(0.86 0.14 95);
-    --splash-1: #ff4fa3; --splash-2: #8b5cf6; --splash-3: #2f6bff; --paper-hex: #0b1020;
+    --paper: oklch(0.99 0.003 260); --paper-2: oklch(0.96 0.008 260); --paper-3: oklch(0.92 0.012 260); --rule: oklch(0.82 0.015 260);
+    --ink: oklch(0.24 0.035 265); --ink-2: oklch(0.45 0.03 260); --on-color: oklch(0.99 0.003 260);
+    --learn: oklch(0.55 0.20 350); --quantum: oklch(0.52 0.17 262); --quant: oklch(0.52 0.13 55);
+    --splash-1: #e0459b; --splash-2: #7b61ff; --splash-3: #4a6fe3; --paper-hex: #fbfcfe;
   }
   .ml { --track: var(--learn); }
   .quantum { --track: var(--quantum); }

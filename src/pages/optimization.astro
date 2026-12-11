@@ -1,6 +1,8 @@
 ---
 import site from '../data/site.json';
 import Header from '../components/Header.astro';
+import '@fontsource-variable/hepta-slab/wght.css';
+import '@fontsource-variable/hanken-grotesk/wght.css';
 import '../styles/global.css';
 import { N, EDGES, cut, quboMatrix, spectrum } from '../lib/anneal.js';
 
@@ -33,7 +35,7 @@ const walkSteps = [['problem', 'Problem'], ['nn', 'Neural network descent'], ['q
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0b1020" />
+    <meta name="theme-color" content="#fbfcfe" />
     <title>How quantum computers approach optimization, {site.name}</title>
     <meta name="description" content="A short, honest walk through how optimization problems are written for quantum computers, with interactive diagrams." />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230b1020'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%2389c4f0'/%3E%3C/svg%3E" />
