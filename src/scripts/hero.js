@@ -24,10 +24,10 @@ function init() {
   layer.setAttribute('aria-hidden', 'true');
   document.body.prepend(layer);
   // ASCII style on the home page; the optimization page keeps the smooth one.
-  const scape = createLandscape(layer, { style: 'ascii' });
+  const scape = createLandscape(layer, { style: 'halftone' });
   if (!scape || !scape.resize()) { layer.remove(); return; }
   layer.dataset.mode = scape.mode;
-  // In ASCII mode the shader keeps text areas quiet itself, so the CSS
+  // In the grid styles the shader keeps text areas quiet itself, so the CSS
   // scrim would only hide the characters behind the outlined name.
   root.dataset.bg = scape.mode;
   root.classList.add('live');

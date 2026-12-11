@@ -67,7 +67,7 @@
   /* A soft pool of shade behind the headline keeps the text readable while the landscape runs underneath it. */
   .scrim { position: absolute; inset: 0; z-index: -1; pointer-events: none;
     background: radial-gradient(42rem 30rem at 18% 34%, color-mix(in oklab, var(--paper) 72%, transparent), transparent 72%); }
-  .hero[data-bg="ascii"] .scrim { display: none; }
+  .hero:is([data-bg="ascii"], [data-bg="halftone"]) .scrim { display: none; }
   .hero-inner { position: relative; min-height: min(calc(100svh - var(--header-h, 3.5rem)), 58rem); display: grid; gap: 2rem; align-content: center; padding-top: 3rem; padding-bottom: 4rem; }
   @media (min-width: 60rem) {
     .hero-inner { padding-top: 4.5rem; }

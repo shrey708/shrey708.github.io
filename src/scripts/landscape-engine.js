@@ -131,8 +131,81 @@ void main() {
   }
   outColor = vec4(mix(uP, clamp(ink, 0.0, 1.0), glyph * (0.6 + 0.4 * b) * quiet), 1.0);
 }`;
+const FRAG_HALF = `#version 300 es
+precision highp float;
+uniform vec2 uRes;
+uniform float uAr;
+uniform vec4 uW[${MAX_WELLS}];
+uniform int uN;
+uniform vec4 uHill;
+uniform vec3 uS1, uS2, uS3, uP;
+uniform vec2 uCell;
+uniform float uTime;
+uniform sampler2D uAtlas;
+uniform vec4 uQuiet[4];
+uniform vec4 uQuietLv;
+uniform int uNQ;
+out vec4 outColor;
+float heightAt(vec2 p) {
+  float f = 0.0;
+  for (int i = 0; i < ${MAX_WELLS}; i++) {
+    if (i >= uN) break;
+    vec4 w = uW[i];
+    vec2 d = p - w.xy;
+    f -= w.z * exp(-dot(d, d) / (2.0 * w.w * w.w));
+  }
+  if (uHill.z > 0.0) {
+    vec2 d = p - uHill.xy;
+    f += uHill.z * exp(-dot(d, d) / (2.0 * uHill.w * uHill.w));
+  }
+  return f;
+}
+float hash(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 cell = floor(px / uCell);
+  vec2 centre = (cell + 0.5) * uCell / uRes;
+  vec2 p = vec2(centre.x * uAr, centre.y);
+  float v = clamp((heightAt(p) + 1.05) / 1.6, 0.0, 1.0);
+  float u = clamp(v / 0.62, 0.0, 1.0);
+  vec3 col = u < 0.5 ? mix(uS1, uS2, u * 2.0) : mix(uS2, uS3, u * 2.0 - 1.0);
+  float b = 1.0 - smoothstep(0.04, 0.96, v);
+  b = clamp(b + (hash(cell + floor(uTime * 4.0)) - 0.5) * 0.04, 0.0, 1.0);
+  // Halftone: each square cell holds one shape, chosen and sized by depth.
+  // High ground is a tiny dot, then a ring, a disc, and in the deepest
+  // valleys a rounded square. Distances are in device pixels, so the edge
+  // is anti-aliased over one pixel.
+  float s = uCell.x;
+  vec2 q = (fract(px / uCell) - 0.5) * s;
+  float d;
+  if (b < 0.3) {
+    d = length(q) - mix(0.06, 0.16, b / 0.3) * s;
+  } else if (b < 0.55) {
+    float r = mix(0.22, 0.32, (b - 0.3) / 0.25) * s;
+    d = abs(length(q) - r) - max(0.6, 0.055 * s);
+  } else if (b < 0.8) {
+    d = length(q) - mix(0.30, 0.40, (b - 0.55) / 0.25) * s;
+  } else {
+    float r = mix(0.34, 0.43, (b - 0.8) / 0.2) * s, k = 0.12 * s;
+    vec2 e = abs(q) - vec2(r - k);
+    d = length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - k;
+  }
+  float cov = clamp(0.5 - d, 0.0, 1.0);
+  vec3 ink = mix(col, vec3(1.0), 0.12 + 0.10 * b) * (0.85 + 0.35 * b);
+  float quiet = 1.0;
+  vec2 cc = (cell + 0.5) * uCell;
+  for (int i = 0; i < 4; i++) {
+    if (i >= uNQ) break;
+    vec4 r = uQuiet[i];
+    vec2 d = max(max(r.xy - cc, cc - r.zw), 0.0);
+    float edge = length(d) / uCell.y;
+    quiet = min(quiet, mix(uQuietLv[i], 1.0, smoothstep(0.0, 1.0, edge)));
+  }
+  outColor = vec4(mix(uP, clamp(ink, 0.0, 1.0), cov * (0.6 + 0.4 * b) * quiet), 1.0);
+}`;
 
-function makeGL(canvas, ascii) {
+
+function makeGL(canvas, style) {
   const gl = canvas.getContext('webgl2', { antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: true });
   if (!gl) return null;
   const compile = (type, src) => {
@@ -144,7 +217,7 @@ function makeGL(canvas, ascii) {
   };
   const prog = gl.createProgram();
   gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT));
-  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, ascii ? FRAG_ASCII : FRAG));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, style === 'ascii' ? FRAG_ASCII : style === 'halftone' ? FRAG_HALF : FRAG));
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
   gl.useProgram(prog);
@@ -171,8 +244,10 @@ export function createLandscape(container, opts = {}) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
   const ascii = opts.style === 'ascii';
+  const half = opts.style === 'halftone';
+  const grid = ascii || half;
   let G = null;
-  try { G = makeGL(glCanvas, ascii); } catch { G = null; }
+  try { G = makeGL(glCanvas, opts.style); } catch { G = null; }
   if (!G) glCanvas.remove();
   // CPU fallback only.
   const heat = document.createElement('canvas');
@@ -195,7 +270,7 @@ export function createLandscape(container, opts = {}) {
   // only if this device cannot keep a smooth frame rate.
   let glScale = 1, ema = 16, slow = 0, lastT = 0;
   // Character cell size in CSS pixels, for the ASCII style.
-  const cellCSS = () => (W < 700 ? [8, 14] : [10, 18]);
+  const cellCSS = () => (half ? (W < 700 ? [10, 10] : [12, 12]) : W < 700 ? [8, 14] : [10, 18]);
   const glyphFont = (h) => `600 ${Math.round(h * 0.74)}px ui-monospace, "SF Mono", Menlo, Consolas, monospace`;
 
   const wide = () => ar > 1.25;
@@ -322,6 +397,7 @@ export function createLandscape(container, opts = {}) {
     glCanvas.height = Math.round(H * glScale);
     G.gl.viewport(0, 0, glCanvas.width, glCanvas.height);
     if (ascii) buildAtlas();
+    if (half) G.gl.uniform2f(G.U.cell, ...cellCSS().map((v) => Math.round(v * glScale)));
   }
   // Draw the ramp's characters once, white on clear, into a texture.
   function buildAtlas() {
@@ -364,7 +440,7 @@ export function createLandscape(container, opts = {}) {
   let quietRects = [];
   function paintGL() {
     const { gl, U } = G;
-    if (ascii) {
+    if (grid) {
       const k = glCanvas.width / W, q = new Float32Array(16);
       quietRects.slice(0, 4).forEach((r, i) => q.set([r.left * k, r.top * k, r.right * k, r.bottom * k], i * 4));
       gl.uniform4fv(U.quiet, q);
@@ -379,7 +455,7 @@ export function createLandscape(container, opts = {}) {
     gl.uniform4fv(U.w, arr);
     gl.uniform1i(U.n, Math.min(MAX_WELLS, wells.length));
     gl.uniform4f(U.hill, hill ? hill.x : 0, hill ? hill.y : 0, hill ? hill.a : 0, hill ? hill.s : 1);
-    if (ascii) gl.uniform1f(U.time, performance.now() / 1000);
+    if (grid) gl.uniform1f(U.time, performance.now() / 1000);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
@@ -456,7 +532,7 @@ export function createLandscape(container, opts = {}) {
     lastHill = hk;
     if (G) {
       watchSpeed();
-      if (changed || dirty || ascii) paintGL();
+      if (changed || dirty || grid) paintGL();
       ctx.clearRect(0, 0, W, H);
     } else {
       if (changed) paintCPU();
@@ -472,6 +548,47 @@ export function createLandscape(container, opts = {}) {
     // Boxes with a level only dim the ground; searchers cross them unless
     // the box says skip.
     const behind = (x, y) => rects.some((r) => (r.level == null || r.skip) && x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad);
+    if (half && G) {
+      // Searchers sit on the halftone grid: a bright white square, a faint
+      // dot where it just was, and a blue ring while it tunnels.
+      const [cw] = cellCSS();
+      const at = (x, y) => [Math.floor(X(x) / cw) * cw, Math.floor(Y(y) / cw) * cw];
+      for (const p of P) {
+        const [cx, cy] = at(p.x, p.y);
+        if (behind(cx + cw / 2, cy + cw / 2)) continue;
+        const h = p.hist;
+        if (h.length >= 6 && !p.hop) {
+          const [tx, ty] = at(h[0], h[1]);
+          if (tx !== cx || ty !== cy) {
+            ctx.globalAlpha = 0.45;
+            ctx.fillStyle = pal.ink;
+            ctx.beginPath();
+            ctx.arc(tx + cw / 2, ty + cw / 2, cw * 0.14, 0, 6.283);
+            ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = pal.paperCss;
+        ctx.fillRect(cx, cy, cw, cw);
+        if (p.hop) {
+          ctx.strokeStyle = pal.quantum;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(cx + cw / 2, cy + cw / 2, cw * 0.36, 0, 6.283);
+          ctx.stroke();
+          ctx.fillStyle = pal.quantum;
+          ctx.beginPath();
+          ctx.arc(cx + cw / 2, cy + cw / 2, cw * 0.12, 0, 6.283);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = pal.ink;
+          ctx.beginPath();
+          ctx.roundRect(cx + cw * 0.14, cy + cw * 0.14, cw * 0.72, cw * 0.72, cw * 0.14);
+          ctx.fill();
+        }
+      }
+      return;
+    }
     if (ascii && G) {
       // Searchers snap to the character grid: a bright + for each, a fading
       // dot where it just was, and a blue ψ while it tunnels.
@@ -536,7 +653,7 @@ export function createLandscape(container, opts = {}) {
   return {
     resize, setPhase, step, draw, share, point, readPalette,
     setHill: (p) => (hillTarget = p),
-    mode: G ? (ascii ? 'ascii' : 'webgl') : 'cpu',
+    mode: G ? (ascii ? 'ascii' : half ? 'halftone' : 'webgl') : 'cpu',
     get sharpness() { return G ? +(glScale / dpr).toFixed(2) : 0; },
     get size() { return { W, H }; },
     get count() { return P.length; },
