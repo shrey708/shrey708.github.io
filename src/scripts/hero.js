@@ -58,11 +58,11 @@ async function init() {
   let cut0 = 0, p = 0;                           // p: 0 on the opening screen, 1 once past it
   const range = document.createRange();
   const measure = () => {
-    // the right edge of the text itself (not its box), so the fade never
-    // reaches a letter
+    // the text's own edge (not its box), so the fade never reaches a letter
     range.selectNodeContents(intro);
     const t = range.getBoundingClientRect(), r = intro.getBoundingClientRect();
-    cut0 = wide() ? Math.max(t.right, r.left + 200) + 40 + 112 : r.bottom + window.scrollY + 24 + 112;
+    // wide: the grid owns the right half, its fade starting at the middle
+    cut0 = wide() ? Math.max(innerWidth / 2, t.right + 40) + 112 : r.bottom + window.scrollY + 24 + 112;
   };
   const place = () => {
     p = clamp(window.scrollY / (window.innerHeight * 0.85));
