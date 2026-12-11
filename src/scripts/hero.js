@@ -6,6 +6,11 @@ import { createLandscape } from './landscape-engine.js';
 
 const root = document.querySelector('[data-hero]');
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Two flow strengths to compare: the default keeps the optimization valleys
+// strong under the moving grid; ?bg=video lets the turbulent flow lead, as
+// in the reference video.
+const VARIANT = new URLSearchParams(location.search).get('bg') === 'video' ? 'video' : 'flow';
+const FLOW = VARIANT === 'video' ? 0.85 : 0.5;
 const ORDER = ['problem', 'nn', 'quantum', 'result'];
 const MS = { problem: 3200, nn: 6000, quantum: 5500, result: 6000 };
 const clamp = (v) => Math.max(0, Math.min(1, v));
@@ -24,9 +29,10 @@ function init() {
   layer.setAttribute('aria-hidden', 'true');
   document.body.prepend(layer);
   // ASCII style on the home page; the optimization page keeps the smooth one.
-  const scape = createLandscape(layer, { style: 'halftone' });
+  const scape = createLandscape(layer, { style: 'halftone', flow: FLOW, intro: 3200 });
   if (!scape || !scape.resize()) { layer.remove(); return; }
   layer.dataset.mode = scape.mode;
+  layer.dataset.variant = VARIANT;
   // In the grid styles the shader keeps text areas quiet itself, so the CSS
   // scrim would only hide the characters behind the outlined name.
   root.dataset.bg = scape.mode;

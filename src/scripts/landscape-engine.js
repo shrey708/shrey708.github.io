@@ -145,6 +145,8 @@ uniform sampler2D uAtlas;
 uniform vec4 uQuiet[4];
 uniform vec4 uQuietLv;
 uniform int uNQ;
+uniform float uFlow;
+uniform float uIntro;
 out vec4 outColor;
 float heightAt(vec2 p) {
   float f = 0.0;
@@ -161,6 +163,19 @@ float heightAt(vec2 p) {
   return f;
 }
 float hash(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
+float vnoise(vec2 x) {
+  vec2 i = floor(x), f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 x) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { s += a * vnoise(x); x = x * 2.03 + vec2(17.1, 9.3); a *= 0.5; }
+  return s;
+}
+vec2 rot(vec2 d, float a) { float c = cos(a), s = sin(a); return vec2(c * d.x - s * d.y, s * d.x + c * d.y); }
+float box(vec2 q, vec2 h) { vec2 e = abs(q) - h; return length(max(e, 0.0)) + min(max(e.x, e.y), 0.0); }
+
 void main() {
   vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
   vec2 cell = floor(px / uCell);
@@ -169,30 +184,43 @@ void main() {
   float v = clamp((heightAt(p) + 1.05) / 1.6, 0.0, 1.0);
   float u = clamp(v / 0.62, 0.0, 1.0);
   vec3 col = u < 0.5 ? mix(uS1, uS2, u * 2.0) : mix(uS2, uS3, u * 2.0 - 1.0);
-  // Keep real empty space on the high ground, like a printed halftone.
-  float b = 1.0 - smoothstep(0.12, 0.82, v);
-  b = clamp(b + (hash(cell + floor(uTime * 4.0)) - 0.5) * 0.04, 0.0, 1.0);
-  if (b < 0.1) { outColor = vec4(uP, 1.0); return; }
-  // Halftone: each square cell holds one shape, chosen and sized by depth.
-  // High ground is a tiny dot, then a ring, a disc, and in the deepest
-  // valleys a rounded square. Distances are in device pixels, so the edge
-  // is anti-aliased over one pixel.
-  float s = uCell.x;
-  vec2 q = (fract(px / uCell) - 0.5) * s;
-  float d;
-  if (b < 0.3) {
-    d = length(q) - mix(0.05, 0.13, (b - 0.1) / 0.2) * s;
-  } else if (b < 0.55) {
-    float r = mix(0.22, 0.32, (b - 0.3) / 0.25) * s;
-    d = abs(length(q) - r) - max(0.6, 0.055 * s);
-  } else if (b < 0.8) {
-    d = length(q) - mix(0.30, 0.40, (b - 0.55) / 0.25) * s;
-  } else {
-    float r = mix(0.34, 0.43, (b - 0.8) / 0.2) * s, k = 0.12 * s;
-    vec2 e = abs(q) - vec2(r - k);
-    d = length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - k;
+  float b0 = 1.0 - smoothstep(0.12, 0.82, v);
+
+  // Flow: a slowly turning vortex around the centre of the screen, with
+  // domain-warped noise churning inside it. The cursor twists the flow
+  // around itself.
+  vec2 c = vec2(0.5 * uAr, 0.5);
+  vec2 fp = p;
+  if (uHill.z > 0.0) {
+    vec2 hd = fp - uHill.xy;
+    fp = uHill.xy + rot(hd, uHill.z * 4.0 * exp(-dot(hd, hd) / (2.0 * uHill.w * uHill.w)));
   }
-  float cov = clamp(0.5 - d, 0.0, 1.0);
+  vec2 d = fp - c;
+  vec2 q = c + rot(d, uTime * 0.12 + 0.9 / (length(d) + 0.35));
+  vec2 w = vec2(fbm(q * 4.5 + vec2(0.0, uTime * 0.3)), fbm(q * 4.5 + vec2(5.2, -uTime * 0.25)));
+  float n = fbm(q * 5.0 + 2.2 * w + uTime * 0.1);
+  // Broad patches plus thin bright filaments (ridges of the noise), which
+  // give the churning, streaky texture of the reference.
+  float ridge = 1.0 - abs(2.0 * n - 1.0);
+  float flow = clamp(0.65 * smoothstep(0.36, 0.64, n) + 0.55 * pow(ridge, 4.0), 0.0, 1.0);
+  float b = max(b0 * (1.0 - 0.7 * uFlow), mix(b0, flow, uFlow));
+  // In flow-led areas the colour follows the flow as well as the depth.
+  col = mix(col, flow > 0.6 ? mix(uS2, uS1, (flow - 0.6) / 0.4) : mix(uS3, uS2, flow / 0.6), uFlow * 0.5 * (1.0 - b0));
+
+  // Halftone shape for this cell. A small per-cell jitter mixes shapes at
+  // band edges, as in a printed screen.
+  float bs = b + (hash(cell * 1.7 + 3.1) - 0.5) * 0.08;
+  float s = uCell.x;
+  vec2 lq = (fract(px / uCell) - 0.5) * s;
+  float sd = 1e5;
+  if (bs < 0.1) sd = 1e5;
+  else if (bs < 0.22) sd = length(lq) - mix(0.05, 0.12, (bs - 0.1) / 0.12) * s;
+  else if (bs < 0.36) sd = min(box(lq, vec2(0.30, 0.06) * s), box(lq, vec2(0.06, 0.30) * s));
+  else if (bs < 0.5) sd = abs(length(lq) - 0.28 * s) - max(0.6, 0.055 * s);
+  else if (bs < 0.64) sd = min(abs(box(lq, vec2(0.34 * s))) - max(0.6, 0.05 * s), box(lq, vec2(0.12 * s)));
+  else if (bs < 0.8) sd = length(lq) - mix(0.32, 0.40, (bs - 0.64) / 0.16) * s;
+  else { float r = mix(0.34, 0.43, (bs - 0.8) / 0.2) * s, k = 0.12 * s; sd = box(lq, vec2(r - k)) - k; }
+  float cov = clamp(0.5 - sd, 0.0, 1.0);
   vec3 ink = mix(col, vec3(1.0), 0.12 + 0.10 * b) * (0.85 + 0.35 * b);
   float quiet = 1.0;
   vec2 cc = (cell + 0.5) * uCell;
@@ -203,7 +231,31 @@ void main() {
     float edge = length(d) / uCell.y;
     quiet = min(quiet, mix(uQuietLv[i], 1.0, smoothstep(0.0, 1.0, edge)));
   }
-  outColor = vec4(mix(uP, clamp(ink, 0.0, 1.0), cov * (0.3 + 0.7 * b * b) * quiet), 1.0);
+  float grid = cov * (0.3 + 0.7 * b * b) * quiet;
+
+  // Intro: a vortex of fine streaks spins in, then hands over to the grid.
+  float e = smoothstep(0.0, 1.0, uIntro);
+  float streak = 0.0;
+  vec3 scol = uS2;
+  if (e < 1.0) {
+    vec2 dd = px - 0.5 * uRes;
+    float rw = max(3.0, 0.42 * s);
+    float rr = length(dd) * (1.0 + 0.35 * (1.0 - e));
+    float ring = floor(rr / rw);
+    float across = abs(fract(rr / rw) - 0.5) * rw;
+    float th = atan(dd.y, dd.x) / 6.2832;
+    float spd = (0.5 + hash(vec2(ring, 3.0))) * (1.0 + 220.0 / (rr + 80.0));
+    float k = 1.0 + floor(hash(vec2(ring, 7.0)) * 3.0);
+    float seg = fract((th + uTime * 0.18 * spd + hash(vec2(ring, 1.0))) * k);
+    float len = 0.2 + 0.45 * hash(vec2(ring, 11.0));
+    float on = step(seg, len) * smoothstep(0.0, len, seg) * step(0.3, hash(vec2(ring, 5.0)));
+    streak = on * clamp(1.2 - across, 0.0, 1.0) * (1.0 - e);
+    float hc = hash(vec2(ring, 13.0));
+    scol = hc < 0.33 ? uS1 : hc < 0.66 ? uS2 : uS3;
+    scol = mix(scol, vec3(1.0), 0.2);
+  }
+  vec3 outc = mix(uP, clamp(ink, 0.0, 1.0), grid * e);
+  outColor = vec4(mix(outc, scol, streak), 1.0);
 }`;
 
 
@@ -230,7 +282,7 @@ function makeGL(canvas, style) {
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const u = (n) => gl.getUniformLocation(prog, n);
-  return { gl, U: { res: u('uRes'), ar: u('uAr'), w: u('uW'), n: u('uN'), hill: u('uHill'), s1: u('uS1'), s2: u('uS2'), s3: u('uS3'), p: u('uP'), cell: u('uCell'), time: u('uTime'), atlas: u('uAtlas'), quiet: u('uQuiet'), lv: u('uQuietLv'), nq: u('uNQ') } };
+  return { gl, U: { res: u('uRes'), ar: u('uAr'), w: u('uW'), n: u('uN'), hill: u('uHill'), s1: u('uS1'), s2: u('uS2'), s3: u('uS3'), p: u('uP'), cell: u('uCell'), time: u('uTime'), atlas: u('uAtlas'), quiet: u('uQuiet'), lv: u('uQuietLv'), nq: u('uNQ'), flow: u('uFlow'), intro: u('uIntro') } };
 }
 
 // container: an element with position set. Two canvases are added inside it.
@@ -248,6 +300,12 @@ export function createLandscape(container, opts = {}) {
   const ascii = opts.style === 'ascii';
   const half = opts.style === 'halftone';
   const grid = ascii || half;
+  // Halftone only: how strongly the turbulent flow shapes the grid (0 to 1),
+  // and how long the opening swirl lasts.
+  const flowAmt = half ? (opts.flow ?? 0.5) : 0;
+  const introMs = half ? (opts.intro ?? 0) : 0;
+  const born = performance.now();
+  const introProgress = () => (introMs ? Math.min(1, (performance.now() - born) / introMs) : 1);
   let G = null;
   try { G = makeGL(glCanvas, opts.style); } catch { G = null; }
   if (!G) glCanvas.remove();
@@ -457,7 +515,11 @@ export function createLandscape(container, opts = {}) {
     gl.uniform4fv(U.w, arr);
     gl.uniform1i(U.n, Math.min(MAX_WELLS, wells.length));
     gl.uniform4f(U.hill, hill ? hill.x : 0, hill ? hill.y : 0, hill ? hill.a : 0, hill ? hill.s : 1);
-    if (grid) gl.uniform1f(U.time, performance.now() / 1000);
+    if (grid) gl.uniform1f(U.time, (performance.now() - born) / 1000);
+    if (half) {
+      gl.uniform1f(U.flow, flowAmt);
+      gl.uniform1f(U.intro, introProgress());
+    }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
@@ -551,6 +613,8 @@ export function createLandscape(container, opts = {}) {
     // the box says skip.
     const behind = (x, y) => rects.some((r) => (r.level == null || r.skip) && x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad);
     if (half && G) {
+      // During the opening swirl the searchers stay hidden.
+      if (introProgress() < 0.85) return;
       // Searchers sit on the halftone grid: a bright white square, a faint
       // dot where it just was, and a blue ring while it tunnels.
       const [cw] = cellCSS();
