@@ -27,5 +27,13 @@
     "venue": "Optica, 2025",
     "status": "Accepted",
     "summary": "Noise handling in a continuous-variable quantum network. This was my MS project at UCLA."
+  },
+  {
+    "title": "Articulating the Construction of a Web Scraper for Massive Data Extraction",
+    "authors": "S. Upadhyay, V. Pant, S. Bhasin, M. K. Pattanshetti",
+    "venue": "IEEE ICECCT, 2017",
+    "status": "Published",
+    "href": "https://doi.org/10.1109/ICECCT.2017.8117827",
+    "summary": "An architecture for a web scraper that collects data from many sites at scale and stores it in a structured form for analysis."
   }
 ]
