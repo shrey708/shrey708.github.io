@@ -96,12 +96,14 @@
 
   /* Hero entrance: runs once on load, only when page.js has confirmed motion is welcome. */
   @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-  .enter .hero .line { animation: rise .7s var(--ease) both; }
-  .enter .hero h1 .line:nth-child(1) { animation-delay: .06s; }
-  .enter .hero h1 .line:nth-child(2) { animation-delay: .14s; }
-  .enter .hero .tagline { animation-delay: .24s; }
-  .enter .hero .explore { animation-delay: .34s; }
-  .enter .hero .actions { animation-delay: .4s; }
+  /* The opening text arrives slowly, one line after another. */
+  .enter .hero .line { animation: rise 1.3s var(--ease) both; }
+  .enter .hero .eyebrow { animation-delay: .1s; }
+  .enter .hero h1 .line:nth-child(1) { animation-delay: .35s; }
+  .enter .hero h1 .line:nth-child(2) { animation-delay: .6s; }
+  .enter .hero .tagline { animation-delay: .9s; }
+  .enter .hero .explore { animation-delay: 1.2s; }
+  .enter .hero .actions { animation-delay: 1.3s; }
   .enter .hero .hud { animation-delay: .55s; }
 
   /* The panel that narrates the landscape. */

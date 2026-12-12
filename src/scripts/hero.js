@@ -21,11 +21,11 @@ const params = new URLSearchParams(location.search);
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const manual = params.get('clock') === 'manual';
 const bench = params.get('bench') === '1';
-const HZ = 24;                 // solver ticks per second
-const INTRO = reduced ? 0 : 2400;
+const HZ = 14;                 // solver ticks per second (sets how fast the grid changes)
+const INTRO = reduced ? 0 : 4000;   // the opening swirl, ms
 const STILL_AT = 10;           // seconds of solving shown as the still frame
 const FAINT = 0.09;            // grid opacity once the visitor is past the opening screen
-const PX_PER_TICK = 6;         // past the opening screen: one solver tick per 6 px scrolled
+const PX_PER_TICK = 10;        // past the opening screen: one solver tick per 10 px scrolled
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
@@ -103,6 +103,8 @@ async function init() {
     window.__hero = {
       step(ms) { vt += ms; advanceTo(vt); pop.draw([]); return vt; },
       get time() { return vt; },
+      // measurement only: show the grid across the whole screen
+      fullGrid() { cut0 = 0; place(); pop.draw([]); },
       info: () => ({ mode: pop.mode, sharpness: pop.sharpness, canvas: pop.canvasSize, renderer: pop.renderer, grid: pop.grid, best: S.best, known: qubo.known_optimum }),
     };
     advanceTo(0); pop.draw([]);

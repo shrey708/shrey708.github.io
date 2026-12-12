@@ -80,7 +80,7 @@ void main() {
     float th = atan(dd.y, dd.x) / 6.2832;
     float spd = (0.5 + hash(vec2(ring, 3.0))) * (1.0 + 220.0 / (rr + 80.0));
     float k = 1.0 + floor(hash(vec2(ring, 7.0)) * 3.0);
-    float seg = fract((th + uTime * 0.18 * spd + hash(vec2(ring, 1.0))) * k);
+    float seg = fract((th + uTime * 0.11 * spd + hash(vec2(ring, 1.0))) * k);
     float len = 0.2 + 0.45 * hash(vec2(ring, 11.0));
     float on = step(seg, len) * smoothstep(0.0, len, seg) * step(0.3, hash(vec2(ring, 5.0)));
     streak = on * clamp(1.2 - across, 0.0, 1.0) * (1.0 - e);

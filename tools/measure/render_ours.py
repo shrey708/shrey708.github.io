@@ -10,6 +10,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 540, 'height': 675}, device_scale_factor=2)
     pg.goto(url); pg.wait_for_function('window.__hero'); pg.wait_for_timeout(500)
     pg.add_style_tag(content='header, .hero-inner, .pop, .bg-pause, main > section:not(.hero), footer { visibility: hidden !important; }')
+    pg.evaluate('window.__hero.fullGrid && window.__hero.fullGrid()')
     n = int(secs * 30)
     for i in range(n):
         if i: pg.evaluate('window.__hero.step(1000/30)')
